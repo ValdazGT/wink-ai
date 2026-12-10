@@ -91,6 +91,19 @@ class VesdkClient {
   query(msgId, invokeFrom = 1) {
     return this.get('/meitu_ai/query', [['msg_id', msgId], ['invoke_from', String(invokeFrom)]]);
   }
+
+  // Poll many tasks at once; `msgIds` is comma separated.
+  queryBatch(msgIds) {
+    return this.post('/meitu_ai/query_batch', [['msg_ids', [].concat(msgIds).join(',')]]);
+  }
+
+  // Cloud task history/queue. `taskType` is the RequestCloudTaskListType value.
+  taskList({ taskType = 0, taskTypes = '', cursor = '', withTaskGroup, switchValue } = {}) {
+    const p = [['task_type', String(taskType)], ['task_types', taskTypes], ['cursor', cursor]];
+    if (withTaskGroup != null) p.push(['with_task_group', String(withTaskGroup)]);
+    if (switchValue != null) p.push(['extra_task_list_types_switch', String(switchValue)]);
+    return this.get('/meitu_ai/task_list', p);
+  }
   // Field semantics: docs/06-delivery.md.
   delivery(fields) {
     return this.post('/meitu_ai/delivery', Object.entries(fields).filter(([, v]) => v != null));

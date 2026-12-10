@@ -13,6 +13,7 @@ const { buildDelivery, buildOperations, OPERATION_TYPE, LEVEL_POLLING } = requir
 const upload = require('./upload');
 const { processVideo, download, randomGid, deliverWithRetry } = require('./hd');
 const settings = require('./settings');
+const progress = require('./progress');
 
 module.exports = {
   WinkHD,
@@ -39,6 +40,9 @@ module.exports = {
   UPLOAD_SIGN_ID: upload.UPLOAD_SIGN_ID,
 
   processVideo, download, randomGid, deliverWithRetry,
+  watch: progress.watch,
+  progressSnapshot: progress.snapshot,
+  formatProgress: progress.formatLine,
 
   loadSettings: settings.loadSettings,
   toOpts: settings.toOpts,

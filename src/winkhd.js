@@ -16,6 +16,7 @@ const { processVideo, download, randomGid, deliverWithRetry } = require('./hd');
 const { sign, signedParams, pathOf } = require('./sig');
 const { secretFor, SECRETS, SIG_VERSION } = require('./secrets');
 const settingsLib = require('./settings');
+const progress = require('./progress');
 
 class WinkHD {
   /**
@@ -102,6 +103,23 @@ class WinkHD {
   }
 
   download(url, outPath) { return download(url, outPath); }
+
+  /**
+   * Polls an existing task and reports progress. Useful to resume watching a
+   * msg_id produced elsewhere.
+   *
+   * @param {string} msgId
+   * @param {object} [opts] - pollMs, timeoutMs, predictElapsed, onProgress.
+   * @returns {Promise<{msgId: string, result: object, raw: object, snapshots: object[]}>}
+   */
+  progress(msgId, opts = {}) {
+    return progress.watch(this.client, msgId, Object.assign({
+      pollMs: this.opts.pollMs, timeoutMs: this.opts.timeoutMs,
+    }, opts));
+  }
+
+  /** Turns a /meitu_ai/query response into a progress snapshot. */
+  static snapshot(response, predictElapsed) { return progress.snapshot(response, predictElapsed); }
 
   // Internal helpers below this point.
 

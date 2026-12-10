@@ -5,6 +5,7 @@ const { VesdkClient } = require('./src/api');
 const { buildDelivery } = require('./src/delivery');
 const { sign } = require('./src/sig');
 const { processVideo, download } = require('./src/hd');
+const { watch, formatLine, snapshot } = require('./src/progress');
 const { uploadFile, defaultUploadType } = require('./src/upload');
 const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
 const settingsLib = require('./src/settings');
@@ -23,6 +24,7 @@ usage:
   node cli.js online_switch               GET /common/online_switch
   node cli.js delivery <scenario> [url]   POST /meitu_ai/delivery
   node cli.js query <msg_id>              GET /meitu_ai/query
+  node cli.js progress <msg_id>           poll one task and print live progress
   node cli.js sign <path> [value...]      print sig/sigTime/sigVersion
   node cli.js settings                    print the resolved settings
 
@@ -165,6 +167,32 @@ async function main() {
     if (!pos[1]) { usage(); process.exit(1); }
     const r = await client.query(pos[1]);
     return print(r, opts);
+  }
+
+  if (cmd === 'progress') {
+    const msgId = pos[1];
+    if (!msgId) { usage(); process.exit(1); }
+    if (opts.dryRun) {
+      const q = await client.query(msgId);
+      const body = JSON.parse(q.body);
+      console.log(JSON.stringify(snapshot(body.response, opts.predictElapsed), null, 2));
+      return;
+    }
+    const res = await watch(client, msgId, {
+      pollMs: opts.pollMs, timeoutMs: opts.timeoutMs,
+      predictElapsed: opts.predictElapsed,
+      onProgress: (snap, raw, n) => {
+        if (opts.json) console.log(JSON.stringify(snap));
+        else console.error(formatLine(snap, n));
+      },
+    });
+    if (!opts.json) {
+      console.log('result     : ' + res.result.media_data);
+      if (res.result.media_profiles) console.log('profile    : ' + JSON.stringify(res.result.media_profiles));
+    } else {
+      console.log(JSON.stringify(res));
+    }
+    return;
   }
 
   if (cmd === 'upload') {

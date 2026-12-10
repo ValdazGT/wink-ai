@@ -101,4 +101,4 @@ async function download(url, outPath) {
   return buf.length;
 }
 
-module.exports = { processVideo, download, randomGid, deliverWithRetry };
+module.exports = { processVideo, download, randomGid, deliverWithRetry, sleep };

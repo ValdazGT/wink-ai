@@ -105,6 +105,7 @@ node cli.js func_list
 node cli.js sign /builtin_material/localize a b
 node cli.js delivery ai_repair https://host/v.mp4
 node cli.js query <msg_id>
+node cli.js progress <msg_id>                 # live status for a running task
 ```
 
 Options:
@@ -124,6 +125,11 @@ Options:
 | `--poll-ms` / `--timeout-ms` / `--retries` | polling and retry tuning |
 | `--sign-id` / `--client-id` | override the signing / request client id |
 | `--json` | machine-readable output |
+
+Progress for an existing task: `node cli.js progress <msg_id> [--poll-ms 3000]`,
+or `hd.progress(msgId, opts)` from the module. The server usually reports
+`predict_elapsed: 0`, so the percentage is best-effort; state, stage flags and
+elapsed time are always available. Details in [docs/16-progress.md](docs/16-progress.md).
 
 ## HD for images and videos
 
@@ -390,6 +396,7 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 | [13 Verification](docs/13-verification.md) | how correctness was established |
 | [14 Glossary](docs/14-glossary.md) | obfuscated names decoded |
 | [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
+| [16 Progress](docs/16-progress.md) | what the server exposes while a task runs |
 
 ## Disclaimer
 

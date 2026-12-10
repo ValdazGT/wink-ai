@@ -113,7 +113,23 @@ export class WinkHD {
   /** upload a local file then process it (+ optional download) */
   hdFile(path: string, opts?: WinkOptions): Promise<ProcessResult>;
   download(url: string, outPath: string): Promise<number>;
+  progress(msgId: string, opts?: WinkOptions): Promise<ProcessResult>;
+  static snapshot(response: any, predictElapsed?: number): ProgressSnapshot;
 }
+
+export interface ProgressSnapshot {
+  state: 'queued' | 'running' | 'done' | 'failed' | 'unknown';
+  percent: number | null;
+  remainingMs: number | null;
+  elapsedMs: number | null;
+  predictMs?: number | null;
+  stages: string[];
+  done: boolean;
+}
+
+export function watch(client: any, msgId: string, opts?: WinkOptions & { predictElapsed?: number }): Promise<ProcessResult>;
+export function progressSnapshot(response: any, predictElapsed?: number): ProgressSnapshot;
+export function formatProgress(snap: ProgressSnapshot, n: number): string;
 
 export function create(opts?: WinkOptions): WinkHD;
 
