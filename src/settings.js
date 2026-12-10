@@ -102,7 +102,7 @@ function validate(settings) {
   for (const k of ['poll_ms', 'timeout_ms', 'retries', 'j420_trans']) {
     if (settings[k] != null && !Number.isInteger(Number(settings[k]))) errors.push(`${k} must be an integer`);
   }
-  if (settings.gid != null && !/^\d+$/.test(String(settings.gid))) {
+  if (settings.gid != null && String(settings.gid) !== '' && !/^\d+$/.test(String(settings.gid))) {
     errors.push(`gid must be a numeric string (got ${JSON.stringify(settings.gid)}) — the server rejects non-numeric ids`);
   }
   return errors;

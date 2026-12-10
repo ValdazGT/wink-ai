@@ -17,7 +17,7 @@ console.log('video body    :', buildDelivery('ai_repair', 'https://host/v.mp4',
 console.log('photo body    :', buildDelivery('ai_repair', 'https://host/p.jpg', { video: false }));
 
 // 3. HTTP client, standalone -----------------------------------------------
-const client = new VesdkClient({ gid: '1234567890' });
+const client = new VesdkClient();   // gid defaults to a fresh random numeric id
 const init = await client.qualityInit();
 console.log('quality_init  : HTTP', init.status, JSON.parse(init.body).meta.code);
 

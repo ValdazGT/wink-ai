@@ -27,12 +27,27 @@ per device. The app gets a real `gid` from Meitu's analytics SDK
 no gid                                    -> 1999  当前使用人数较多…
 gid = 60830b3c9d9e1234   (hex-looking)    -> 400   gid invalid
 gid = 23289b19-8617-…    (uuid)           -> 400   gid invalid
-gid = 1234567890                          -> 200   code 0
-gid = 9876543210000                       -> 200   code 0
+gid = <a random numeric string>           -> 200   code 0
 same gid reused many times                -> 1999  (per-device throttle)
+
+`1234567890` was the placeholder used throughout the early notes. It works, but
+because it is shared by every copy of this client it now answers 1999 almost
+always, so the client generates a fresh random numeric id per process instead.
 ```
 
-That is the whole reason a login is unnecessary. The throttle is per `gid`, so
+Two different limits exist, and only one of them is about `gid`:
+
+* **A dead id.** `1234567890` was used as the placeholder throughout the early
+  notes. Every copy of this client sent it, so it is now throttled permanently:
+  it answers 1999 even when the server is otherwise idle. Any fresh numeric id
+  works, so `VesdkClient` generates one per process when none is pinned.
+* **A capacity gate.** 1999 also fires when the endpoint is busy. Measured
+  behaviour: after a burst of deliveries it keeps answering 1999 for about 90
+  seconds, probing every 15 s does not reset it, and it clears on its own.
+  Rotating the `gid` does not shorten it, so `deliverWithRetry` backs off on that
+  timescale (15 s · 1.6ⁿ, capped at 45 s, with jitter) instead of retrying fast.
+
+That is the whole reason a login is unnecessary. The `gid` limit is per device, so
 rotating to a fresh numeric value clears it — `src/hd.js` does that automatically
 with exponential backoff.
 

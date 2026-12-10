@@ -8,6 +8,12 @@ const SIGN_ID = '6363893335161044992';  // app clientId the vesdk retrofit signs
 const WEB_CLIENT_ID = '1189857476';     // client_id the server authorises for these routes
 const UA = 'okhttp/4.12.0';
 
+// Any numeric string is accepted as a guest device id. Rotating it also clears
+// the per-device throttle, because the limit is tracked per gid.
+function randomGid() {
+  return String(Math.floor(1e9 + Math.random() * 9e9));
+}
+
 // Params jwa (HeaderInterceptor) always sends; the server expects them.
 const COMMON = [
   ['version', '3.22.5'],
@@ -26,7 +32,10 @@ class VesdkClient {
     this.clientId = opts.clientId || WEB_CLIENT_ID;
     this.signId = opts.signId || SIGN_ID;
     this.token = opts.token || null;   // Access-Token (optional)
-    this.gid = opts.gid == null ? '1234567890' : opts.gid;  // numeric device id (guest)
+    // The long-standing placeholder '1234567890' is throttled permanently
+    // because every copy of this client used it, so a caller that does not pin a
+    // device id gets a fresh random numeric one instead.
+    this.gid = opts.gid ? String(opts.gid) : randomGid();
     this.timeout = opts.timeout || 30000;
   }
 
@@ -108,4 +117,4 @@ class VesdkClient {
   }
 }
 
-export { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID };
+export { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID, randomGid };

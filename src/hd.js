@@ -3,17 +3,12 @@
 
 import fs from 'node:fs';
 import { buildDelivery } from './delivery.js';
+import { randomGid } from './api.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 29901 means the task record is not visible yet; 0 is the success code.
 const PENDING = new Set([0, 29901]);
-
-// The server accepts any numeric device id; rotating it clears the per-device
-// throttle because the limit is tracked per gid.
-function randomGid() {
-  return String(Math.floor(1e9 + Math.random() * 9e9));
-}
 
 /**
  * Sends the delivery request, retrying while the server throttles.
@@ -37,7 +32,11 @@ async function deliverWithRetry(client, fields, opts = {}) {
     if (d.status === 200 && code === 0) return dj;
     last = dj.meta || dj;
     if (code === 1999 && attempt < max) {
-      const wait = Math.min(60000, Math.round(5000 * Math.pow(1.7, attempt)));
+      // 1999 is a capacity gate, not a per-id quota: it clears after roughly
+      // 90s (measured), and probing more often does not help. Back off on that
+      // scale, with jitter so parallel jobs do not retry in lockstep.
+      const base = Math.min(45000, Math.round(15000 * Math.pow(1.6, attempt)));
+      const wait = Math.round(base * (0.85 + Math.random() * 0.3));
       if (opts.rotateGid !== false) client.setGid(randomGid());
       if (opts.onProgress) opts.onProgress({ phase: 'delivery-retry', attempt: attempt + 1, code, waitMs: wait, gid: client.gid });
       await sleep(wait);

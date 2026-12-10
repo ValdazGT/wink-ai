@@ -83,8 +83,11 @@
   "token": null,
 
   // Device id. Any numeric string works; a hex or uuid value is rejected with
-  // "gid invalid".
-  "gid": "1234567890",
+  // "gid invalid". Leave empty to generate a fresh random id per run, which is
+  // what avoids the server's per-device throttle: the previously documented
+  // placeholder "1234567890" is shared by every copy of this client and now
+  // answers 1999 ("当前使用人数较多") almost every time.
+  "gid": "",
 
   // The server throttles per gid. When enabled, a throttled request rotates to a
   // fresh random id and retries with backoff.

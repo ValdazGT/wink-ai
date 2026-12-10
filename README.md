@@ -53,7 +53,7 @@ node cli.js hd-file video.mp4 --dry-run    # show the exact request body
   "j420Trans": "0",
   "clientId": "1189857476",
   "signId": "6363893335161044992",
-  "gid": "1234567890",
+  "gid": "",
   "rotateGid": true,
   "pollMs": 5000,
   "timeoutMs": 900000,
@@ -77,7 +77,7 @@ Key parts of `settings.json`:
 | `media_info` / `j420_trans` | `"{}"` / `0` | delivery fields |
 | `upload.type` / `.provider` | `vesdk-wink-video` / `qiniu` | where the file lands |
 | `client_id` / `sign_id` | `1189857476` / `6363893335161044992` | request + signing identity |
-| `gid` / `gid_auto_rotate` | `1234567890` / `true` | numeric device id, rotated on throttle |
+| `gid` / `gid_auto_rotate` | `""` / `true` | numeric device id; empty = fresh random per run, rotated on throttle |
 | `poll_ms` / `timeout_ms` / `retries` | `5000` / `900000` / `6` | polling and throttle retry |
 | `input.path` / `input.url` | `""` | default for `hd-file` / `hd` |
 | `output.download` / `.file` | `true` / `out.mp4` | result download |
@@ -114,7 +114,7 @@ Options:
 |---|---|
 | `--settings <file>` | settings file (default `./settings.json`) |
 | `--dry-run` | print the resolved options and request body, no network calls |
-| `--gid <numeric>` | device id (default `1234567890`); auto-rotated on throttling |
+| `--gid <numeric>` | device id; default is a fresh random numeric id, auto-rotated on throttling |
 | `--ops <list>` | operations, e.g. `--ops quality:1,denoise:1,super:2` |
 | `--level <n>` | quality level 1..4 → polling 1/11/13/54 |
 | `--open-degree <n>` | only applied to quality level 3 |
@@ -153,10 +153,10 @@ node cli.js hd-file photo.jpg --photo --out photo_hd.jpg
 import { WinkHD } from 'wink-hd';
 
 // video: 720p -> 1080p
-await new WinkHD({ gid: '1234567890' }).hdFile('clip.mp4', { out: 'clip_hd.mp4' });
+await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' });   // gid is optional
 
 // image: 720x720 -> 1440x1440
-await new WinkHD({ gid: '1234567890', video: false })
+await new WinkHD({ video: false })
   .hdFile('photo.jpg', { out: 'photo_hd.jpg' });
 ```
 
@@ -179,7 +179,7 @@ the app, not arbitrary choices.
 | `vesdk_version` | `7.11.4` | `tyk.j()` |
 | `client_language` / `client_os` / `client_model` | `zh_CN` / `14` / `Pixel 6` | `jwa` (HeaderInterceptor) common params |
 | `client_network` / `client_channel_id` | `wifi` / `official` | `jwa` |
-| `gid` | `1234567890` | any numeric device id; rotated on `1999` |
+| `gid` | random numeric id | any numeric device id; rotated on `1999`. A specific one can be pinned |
 | `invoke_from` | `1` | `RealCloudHandler.delivery()` |
 | signature | `sig`, `sigTime` (now, ms), `sigVersion=1.2` | `libnativeff.so` |
 
@@ -240,7 +240,7 @@ Only enabled operations are sent; the app starts every operation at level 0 (off
 | first poll delay | `--poll-ms` (5000 ms; 8000 in the examples above) |
 | overall timeout | `--timeout-ms` 900000 ms |
 | `error_code 29901` | treated as "not ready yet", keeps polling |
-| `error_code 1999` on delivery | throttled: rotate `gid`, back off 5s·1.7ⁿ, up to `--retries` 6 |
+| `error_code 1999` on delivery | capacity gate, clears after ~90 s: rotate `gid`, back off 15s·1.6ⁿ (capped at 45 s, jittered), up to `--retries` 6 |
 | `error_code 21202` | media fetch failure by the worker (bad `source_url`) |
 
 ### Upload defaults
@@ -292,7 +292,7 @@ import wink, { WinkHD, sign, uploadFile } from 'wink-hd';
 High level:
 
 ```js
-const hd = new WinkHD({ gid: '1234567890' });   // or { settings: true }
+const hd = new WinkHD();   // or { settings: true }; gid defaults to a random numeric id
 
 const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 // res: { msgId, fields, result: { media_data, media_profiles }, raw, upload, saved, bytes }

@@ -7,7 +7,6 @@ import { WinkHD } from '../index.mjs';
 const [input = 'input.mp4', output = 'out.mp4'] = process.argv.slice(2);
 
 const hd = new WinkHD({
-  gid: '1234567890',                 // any numeric id, no account needed
   video: true,                       // video pipeline (delivery type 22)
   operations: [{ kind: 'quality', level: 1 }],  // 1 = 高清 / HD
   pollMs: 5000,

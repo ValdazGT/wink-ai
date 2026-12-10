@@ -1,7 +1,7 @@
 // High level facade.
 //
 //   import { WinkHD } from 'wink-hd';
-//   const hd = new WinkHD({ gid: '1234567890' });
+//   const hd = new WinkHD();   // gid optional; a random numeric id is used
 //   const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 //
 // Lower level pieces are exposed as methods: upload, process, delivery, query,

@@ -11,7 +11,6 @@ import { WinkHD } from '../index.mjs';
 const [input = 'input.jpg', output = 'out.jpg'] = process.argv.slice(2);
 
 const hd = new WinkHD({
-  gid: '1234567890',
   video: false,                      // image pipeline (delivery type 23)
   operations: [{ kind: 'quality', level: 1 }],  // 1 = 高清 / HD
   pollMs: 4000,

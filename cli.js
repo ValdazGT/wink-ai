@@ -34,7 +34,7 @@ every option can be overridden on the command line.
 options:
   --settings <file>     settings file (default: ./settings.json)
   --dry-run             print what would be sent, no network calls
-  --gid <numeric>       device id (default 1234567890); auto-rotated on throttling
+  --gid <numeric>       device id; default is a fresh random one (auto-rotated on throttling)
   --token <token>       account Access-Token (optional; signed too)
   --ops <list>          operations, e.g. --ops quality:1,denoise:1,super:2
   --level <n>           quality level 1..4 -> polling 1/11/13/54
