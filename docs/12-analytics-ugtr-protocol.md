@@ -187,27 +187,63 @@ gondar.meitustat.com /refresh_gid     -> 200, 8 bytes
 gondar.meitustat.com /v2/refresh_gid  -> 404
 ```
 
-The response is the same 8 bytes for every attempt we made:
+The registration response is the same 8 bytes for every attempt:
 
 ```
 00 00 00 08 00 02 00 c8     total=8, headerLen=2, state=200
 ```
 
-Ruled out as the cause, all producing that identical frame:
+`state 200` is outside the accepted `{1, 2}`, and it does not change with the
+content — a garbage frame and an empty body produce it too — so the request is
+refused before the server reads the frame at all. The device is never registered.
 
-* production and test key pairs;
-* `gondar.meitustat.com` and `gm.meiba.com`;
-* `/refresh_gid` and `/token/refresh`;
-* the `s0p` payload and the correct `qyo` payload (with `p_ver`, `old_token`, `deviceInitTime`);
-* `Content-Type: text/plain` and `application/octet-stream`;
-* frame magic byte `0..7` crossed with version word `0..2` (24 variants);
-* a well-formed frame, a garbage 128-byte RSA blob, and an empty body.
+### The delivery gate is not identity
 
-Since the rejection does not change with the content — even a garbage frame gets
-the same bytes — the request appears to be refused before the server looks at
-the frame at all. That points at the HTTP layer (headers, TLS/ALPN, or an edge
-rule) rather than the crypto or the payload. Confirming it needs one real
-request captured from the app; until then, further guessing has low value.
+`/meitu_ai/delivery` answers `1999` ("too many users right now, install the
+official client") to roughly 35-50% of our requests, and the acceptance rate is
+independent of everything the client controls. Measured over many runs:
+
+| variable | result |
+|---|---|
+| `gid` random, pinned, or absent | same rate |
+| `gnum` present (same or different value) | same rate |
+| full set of the app's device params | same rate |
+| `cover_info` + `cover_pic` (the cover the app uploads first) | 5/14 vs 6/14 without |
+| warm-up calls first (`quality_init`, `func_list`, `online_switch`, `task_list`) | 4/10 vs 4/10 |
+| `MT-User-Agent` + `filter_scheme` exactly as the app sends them | 6/14 vs 7/14 |
+| `X-Forwarded-For` / `X-Real-IP` | no effect (header ignored) |
+| HTTP/2 | the server negotiates `http/1.1` over ALPN, as `fetch` does |
+| `Content-Type` text/plain vs application/octet-stream | no effect |
+| idle 15 minutes | 3/8, same as baseline |
+| the serving pod | the same pod returns both `0` and `1999` |
+| IPv4 vs IPv6 (`dns.setDefaultResultOrder`) | same rate; both egress via `PS-AMS` |
+
+A request with no `gid` and no `gnum` at all also gets `1999`, not a validation
+error, so the decision precedes any identity check. Every other vesdk endpoint
+(`quality_init`, `func_list`, `online_switch`, `task_list`, `query`) answers
+`code 0` throughout.
+
+What is left is the network path. Our requests are answered by a Beijing pod
+reached through the Amsterdam edge, from the response headers:
+
+```
+via: 1.1 dianxun108:17 (W), 1.1 PS-AMS-04wuW162:9 (W)
+x-px: ms PS-AMS-04wuW162AMS, ms PS-HKG-04gr058HKG(origin)
+pod:  bj-alibj0-1:vesdk-api-6d954d68f8-svwbm
+```
+
+The app, running on a mobile network in Asia, would enter through an Asian edge.
+That, or a per-request load shed at the edge, is the remaining explanation. Every
+egress from this host lands on `PS-AMS` regardless of IP family, so the hypothesis
+can only be tested from another network — the cheapest check is to run `cli.js`
+from the phone that runs the app (Termux) and compare the acceptance rate.
+
+### What the app does with `1999`
+
+It does not silently retry. `v7i.g()` records the code and the server text on the
+task, cancels it, and `z9.m()` toasts it (the server's text for `1999`, otherwise
+`video_edit__video_cloud_task_process_fail_retry`). So a user on the app can see
+this message too; it is not a client-side difference.
 
 ## Class map
 
