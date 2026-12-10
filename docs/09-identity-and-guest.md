@@ -41,11 +41,27 @@ Two different limits exist, and only one of them is about `gid`:
   notes. Every copy of this client sent it, so it is now throttled permanently:
   it answers 1999 even when the server is otherwise idle. Any fresh numeric id
   works, so `VesdkClient` generates one per process when none is pinned.
-* **A capacity gate.** 1999 also fires when the endpoint is busy. Measured
-  behaviour: after a burst of deliveries it keeps answering 1999 for about 90
-  seconds, probing every 15 s does not reset it, and it clears on its own.
-  Rotating the `gid` does not shorten it, so `deliverWithRetry` backs off on that
-  timescale (15 s · 1.6ⁿ, capped at 45 s, with jitter) instead of retrying fast.
+* **A capacity gate on task creation only.** `/meitu_ai/delivery` answers 1999
+  while `/meitu_ai/quality_init`, `/subscribe/func_list`, `/common/online_switch`,
+  `/meitu_ai/task_list` and `/meitu_ai/query` all keep returning `code 0`, so this
+  is the render queue, not an IP or account block. Measured acceptance rate:
+
+  | spacing between attempts | accepted |
+  |---|---|
+  | no pause | 0 / 15 |
+  | 400 ms | 1 / 15 |
+  | 1200 ms | 6 / 15 |
+
+  Nothing else moves it. Rotating `gid`, a fresh `source_url`, a populated
+  `media_info`, the `gnum` device param, the rest of the app's device params,
+  `preview`, `force`, `invoke_from` and `type` were all tried and either changed
+  nothing or matched the control. Sending another `client_id` is rejected
+  outright with `1000 未授权的应用app_id`, so there is no second app record with a
+  separate quota.
+
+  The consequence: 1999 cannot be eliminated from the client. What the client
+  controls is pacing, so `deliverWithRetry` retries at ~1 s, where roughly every
+  second attempt is accepted, and only widens the delay afterwards.
 
 That is the whole reason a login is unnecessary. The `gid` limit is per device, so
 rotating to a fresh numeric value clears it — `src/hd.js` does that automatically

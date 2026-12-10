@@ -240,7 +240,7 @@ Only enabled operations are sent; the app starts every operation at level 0 (off
 | first poll delay | `--poll-ms` (5000 ms; 8000 in the examples above) |
 | overall timeout | `--timeout-ms` 900000 ms |
 | `error_code 29901` | treated as "not ready yet", keeps polling |
-| `error_code 1999` on delivery | capacity gate, clears after ~90 s: rotate `gid`, back off 15s·1.6ⁿ (capped at 45 s, jittered), up to `--retries` 6 |
+| `error_code 1999` on delivery | render-queue gate: ~50% of attempts are accepted when spaced ~1 s, 0% when fired back to back. `deliverWithRetry` retries at 1 s then widens; other endpoints are unaffected |
 | `error_code 21202` | media fetch failure by the worker (bad `source_url`) |
 
 ### Upload defaults

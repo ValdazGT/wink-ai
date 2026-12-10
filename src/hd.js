@@ -22,8 +22,17 @@ const PENDING = new Set([0, 29901]);
  * @param {{retries?: number, rotateGid?: boolean, onProgress?: Function}} [opts]
  * @returns {Promise<object>} Parsed delivery response (meta.code === 0).
  */
+// 1999 is a rate limit, not a cooldown: measured, a tight loop of attempts is
+// accepted within seconds, while firing without any pause is not accepted at
+// all. Space the early attempts at ~1s where the acceptance rate is highest,
+// then widen so a genuinely saturated endpoint is not hammered.
+const RETRY_DELAYS_MS = [
+  1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1200, 1500,
+  2000, 3000, 5000, 8000, 12000, 20000, 30000,
+];
+
 async function deliverWithRetry(client, fields, opts = {}) {
-  const max = opts.retries == null ? 6 : opts.retries;
+  const max = opts.retries == null ? RETRY_DELAYS_MS.length : opts.retries;
   let last = null;
   for (let attempt = 0; attempt <= max; attempt++) {
     const d = await client.delivery(fields);
@@ -33,10 +42,7 @@ async function deliverWithRetry(client, fields, opts = {}) {
     if (d.status === 200 && code === 0) return dj;
     last = dj.meta || dj;
     if (code === 1999 && attempt < max) {
-      // 1999 is a capacity gate, not a per-id quota: it clears after roughly
-      // 90s (measured), and probing more often does not help. Back off on that
-      // scale, with jitter so parallel jobs do not retry in lockstep.
-      const base = Math.min(45000, Math.round(15000 * Math.pow(1.6, attempt)));
+      const base = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
       const wait = Math.round(base * (0.85 + Math.random() * 0.3));
       if (opts.rotateGid !== false) client.setGid(randomGid());
       if (opts.onProgress) opts.onProgress({ phase: 'delivery-retry', attempt: attempt + 1, code, waitMs: wait, gid: client.gid });
@@ -99,4 +105,4 @@ async function download(url, outPath) {
   return buf.length;
 }
 
-export { processVideo, download, randomGid, deliverWithRetry, sleep };
+export { processVideo, download, randomGid, deliverWithRetry, sleep, RETRY_DELAYS_MS };
