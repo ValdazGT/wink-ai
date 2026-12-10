@@ -18,7 +18,7 @@ Read in order for the complete picture, or jump to a topic.
 | 09 | [Identity and guest access](09-identity-and-guest.md) | `client_id`, `gid`, `Gnum-Token`, the analytics SDK, why a numeric `gid` is enough |
 | 10 | [Limits](LIMITS.md) | duration, size and throttling limits with measurements |
 | 11 | [Experiments](11-experiments.md) | chronological log of every live request and its result |
-| 12 | [Analytics protocol](12-analytics-ugtr-protocol.md) | the Teemo/UGTR gid token framing (AES + RSA), reverse-engineered but unused |
+| 12 | [gid registration and the gnum token](12-analytics-ugtr-protocol.md) | `refresh_gid` vs `token/refresh`, the frame, and where every device field comes from |
 | 13 | [Verification](13-verification.md) | how correctness was established: cross-implementations, parity checks, end-to-end runs |
 | 14 | [Glossary](14-glossary.md) | obfuscated class/field/function names and what they really are |
 | 15 | [HD for images and videos](15-images-and-videos.md) | the two media paths, side by side, with CLI and module examples |

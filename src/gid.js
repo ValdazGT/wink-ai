@@ -1,10 +1,18 @@
-// Meitu analytics ("Teemo"/UGTR) device-token client.
+// Meitu analytics ("Teemo"/UGTR/UGR) client: the device registration the app runs
+// at first launch.
 //
-// Not on the request path: the vesdk server accepts any numeric `gid`, so this is
-// kept only as a reference for how the app obtains its real device id.
+// Two calls, in order:
+//   refreshGid()    POST {host}/refresh_gid    -> issues the `gid`
+//   fetchGidToken() POST {host}/token/refresh  -> issues the `Gnum-Token`
 //
-// The request body is AES-CBC inside an RSA-encrypted frame; see
-// docs/12-analytics-ugtr-protocol.md.
+// Not on the request path. `wink-hd` renders with an arbitrary numeric `gid`,
+// which works, but the server gates `/meitu_ai/delivery` (code 1999) for callers
+// that have no registered device, and the app does not hit that gate. This module
+// reproduces the framing and both payloads so the registration can be retried
+// when someone captures a real request from the app; see
+// docs/12-analytics-ugtr-protocol.md for what has been ruled out so far.
+//
+// The body is AES-CBC inside an RSA-signed frame.
 
 import crypto from 'node:crypto';
 
@@ -88,28 +96,69 @@ function parseResponse(buf, aesKey, aesIv) {
   return { state, sig: sig.length, raw: buf, json };
 }
 
-function deviceInfoJson({ gid = '', model = 'Pixel 6', brand = 'Google', osVersion = '14' } = {}) {
-  const info = {
-    imei: '', iccid: '', android_id: randomHex(8), mac_addr: '',
-    advertising_id: '', g_uuid: uuid(), vaid: '', oaid: '', aaid: '', model,
-  };
+// Fields mirror duo.java: imei/iccid/mac_addr are hard-coded empty, android_id is
+// Settings.Secure.ANDROID_ID, g_uuid is a UUID kept by the SDK, and cpu_abis is
+// the Java Arrays.toString form, brackets included.
+function deviceRecord({ model = 'Pixel 6', gUuid = null } = {}) {
   return {
-    gid,
-    sdk_version: SDK_VERSION,
-    old_info: {},
-    current_info: info,
-    device_info: {
-      device_model: model,
-      brand,
-      os_type: 'Android',
-      os_version: osVersion,
-      carrier: '',
-      network: 'wifi',
-      cpu_processor: '',
-      cpu_abis: 'arm64-v8a',
-    },
-    android_update_count: '0',
+    imei: '',
+    iccid: '',
+    android_id: randomHex(8),
+    mac_addr: '',
+    advertising_id: '',
+    g_uuid: gUuid || uuid(),
+    vaid: '',
+    oaid: '',
+    aaid: '',
+    model,
   };
+}
+
+function deviceInfoBlock({ model = 'Pixel 6', brand = 'Google', osVersion = '14', abis = 'arm64-v8a' } = {}) {
+  return {
+    device_model: model,
+    brand,
+    os_type: 'Android',
+    os_version: osVersion,
+    carrier: '',
+    network: 'wifi',
+    cpu_processor: '',
+    cpu_abis: `[${abis}]`,
+  };
+}
+
+/**
+ * Builds the payload for POST /token/refresh (s0p.d()).
+ *
+ * @param {object} [opts] - gid and device overrides.
+ * @returns {object}
+ */
+function deviceInfoJson(opts = {}) {
+  return {
+    gid: opts.gid || '',
+    sdk_version: SDK_VERSION,
+    old_info: opts.oldInfo || {},
+    current_info: deviceRecord(opts),
+    device_info: deviceInfoBlock(opts),
+    android_update_count: opts.androidUpdateCount || '0',
+  };
+}
+
+/**
+ * Builds the payload for POST /refresh_gid (qyo.d()).
+ *
+ * Differs from the token payload: current_info carries deviceInitTime, and the
+ * top level carries p_ver and the previous token.
+ *
+ * @param {object} [opts] - plus deviceInitTime and oldToken.
+ * @returns {object}
+ */
+function refreshGidPayload(opts = {}) {
+  const payload = deviceInfoJson(opts);
+  payload.current_info.deviceInitTime = String(opts.deviceInitTime || Date.now());
+  payload.p_ver = 1;
+  payload.old_token = opts.oldToken || '';
+  return payload;
 }
 
 const HOSTS = [
@@ -124,16 +173,29 @@ const HOSTS = [
  * @returns {Promise<Array<object>>} One entry per attempted host.
  */
 async function fetchGidToken(opts = {}) {
-  const json = deviceInfoJson(opts);
+  return post(deviceInfoJson(opts), '/token/refresh', opts);
+}
+
+/**
+ * Registers the device and asks for a gid (POST /refresh_gid).
+ *
+ * @param {object} [opts] - host list and device-record overrides.
+ * @returns {Promise<Array<object>>} One entry per attempted host.
+ */
+async function refreshGid(opts = {}) {
+  return post(refreshGidPayload(opts), '/refresh_gid', opts);
+}
+
+async function post(json, path, opts = {}) {
   const { body, aesKey, aesIv } = buildRequest(json);
   const hosts = opts.hosts || HOSTS;
   const results = [];
   for (const h of hosts) {
-    const url = h.replace(/\/$/, '') + '/token/refresh';
+    const url = h.replace(/\/$/, '') + path;
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
+        headers: { 'Content-Type': 'text/plain' }, // k7h.b() builds the POST with this media type
         body,
       });
       const buf = Buffer.from(await res.arrayBuffer());
@@ -147,4 +209,8 @@ async function fetchGidToken(opts = {}) {
   return results;
 }
 
-export { buildRequest, parseResponse, deviceInfoJson, fetchGidToken, ET_VERSION, APP_KEY_HEX };
+export {
+  buildRequest, parseResponse, post,
+  deviceInfoJson, refreshGidPayload, refreshGid, fetchGidToken,
+  ET_VERSION, APP_KEY_HEX, HOSTS,
+};

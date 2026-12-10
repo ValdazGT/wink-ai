@@ -85,16 +85,24 @@ by Meitu's analytics SDK:
 ```
 i2p (UpdateGidTokenHandler)
   └─ s0p (GidTokenNetWrapper)          builds the request JSON
-       └─ tro (BaseNetWrapper)         AES-CBC body in an RSA-signed frame
-            └─ POST {gondar,rabbit}.meitustat.com/token/refresh
+       ├─ qyo → c2p   POST {gondar}/refresh_gid     # creates/refreshes the gid
+      └─ s0p → i2p   POST {gondar}/token/refresh   # token for that gid
+            └─ tro (BaseNetWrapper)   AES-CBC body in an RSA-signed frame
                  → zzo { state, ex, tk, cs, dm }   (tk = the token)
 ```
 
 Hosts come from `com/teemo/setup/TeemoConfigFactory.java`; the keys are string
-resources (`teemo_app_key`, `teemo_rsa_key`, `teemo_et_version`). The framing is
-documented in [12 — Analytics protocol](12-analytics-ugtr-protocol.md);
-`src/gid.js` implements it, but the guest payload is refused by the server
-(`0000 0008 0002 00c8`), so it is kept as a reference only.
+resources (`teemo_app_key`, `teemo_rsa_key`, `teemo_et_version`). Both payloads,
+the frame, and the source of every device field are documented in
+[12 — gid registration](12-analytics-ugtr-protocol.md). `src/gid.js` implements
+the framing, but every request we sent is answered with the same 8 bytes
+(`00 00 00 08 00 02 00 c8`), including garbage and empty bodies, so the refusal
+happens before the frame is read.
+
+This is the reason the app never sees 1999 and an anonymous client does: the app
+holds a registered `gid` plus its `Gnum-Token`, which the server treats as a real
+device. See the measurement table in
+[12 — gid registration](12-analytics-ugtr-protocol.md#observed-behaviour-2024-12-wink-3225).
 
 ## Practical guidance
 

@@ -390,7 +390,7 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 | [09 Identity and guest access](docs/09-identity-and-guest.md) | `client_id`, `gid`, guest use |
 | [10 Limits](docs/LIMITS.md) | duration, size, throttling, measurements |
 | [11 Experiments](docs/11-experiments.md) | every live request and its result |
-| [12 Analytics protocol](docs/12-analytics-ugtr-protocol.md) | the gid-token framing (unused) |
+| [12 gid registration](docs/12-analytics-ugtr-protocol.md) | how the app registers a device and where each device field comes from |
 | [13 Verification](docs/13-verification.md) | how correctness was established |
 | [14 Glossary](docs/14-glossary.md) | obfuscated names decoded |
 | [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
