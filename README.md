@@ -1,0 +1,218 @@
+# wink-hd
+
+Node.js client for **`vesdk.meitu.com`** — the cloud backend behind Wink's
+**HD video / 画质修复 (AI repair)** features. Reimplemented from Wink 3.22.5.
+**Works without an account.**
+
+The request signer is a clean-room port of the app's native signer
+(`lib/arm64-v8a/libnativeff.so`), and the media upload replays the app's own
+`upload/policy` → Qiniu/OSS flow so the cloud worker can fetch the source file.
+
+```
+$ node cli.js hd-file video.mp4 --out out.mp4
+uploaded   : https://oss-vesdk-wink-priv.meitudata.com/mtlab_video/6b1a7d...mp4?k=...&t=...
+msg_id     : 98760c92-bb25-48ac-464e-r0098cc38001
+result url : https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/14939a02-...mp4
+profile    : {"media_data_width":1080,"media_data_height":1080,"media_data_fps":30,"media_data_size":26792100}
+saved      : out.mp4 (26792100 bytes)
+```
+
+720×720 → **1080×1080**, 2.1 MB → 26.8 MB, ~3 minutes.
+
+---
+
+## Install
+
+Node.js 18+ (uses global `fetch`). No dependencies.
+
+```bash
+git clone https://github.com/ValdazGT/wink-hd.git
+cd wink-hd
+node cli.js quality_init        # smoke test: needs no account
+```
+
+## Usage
+
+```bash
+node cli.js hd-file video.mp4 --out out.mp4   # upload + HD + download  (main entry)
+node cli.js hd      https://host/v.mp4 --out out.mp4
+node cli.js upload  video.mp4                 # upload only, print the storage URL
+node cli.js quality_init                      # HD feature list (63001 高清, 63002 超清, …)
+node cli.js func_list
+node cli.js sign /builtin_material/localize a b
+node cli.js delivery ai_repair https://host/v.mp4
+node cli.js query <msg_id>
+```
+
+Options:
+
+| flag | meaning |
+|---|---|
+| `--gid <numeric>` | device id (default `1234567890`); auto-rotated on throttling |
+| `--ops <list>` | operations, e.g. `--ops quality:1,denoise:1,super:2` |
+| `--level <n>` | quality level 1..4 → polling 1/11/13/54 |
+| `--open-degree <n>` | only applied to quality level 3 |
+| `--photo` | photo pipeline (`type=23`) instead of video (`22`) |
+| `--token <t>` | account `Access-Token` (optional; it is signed too) |
+| `--scenario <s>` | `ai_repair` (default) · `pro` · `quality_hd` |
+| `--out <file>` | download the result |
+| `--poll-ms` / `--timeout-ms` / `--retries` | polling and retry tuning |
+| `--sign-id` / `--client-id` | override the signing / request client id |
+| `--json` | machine-readable output |
+
+## Defaults
+
+Everything below is what the CLI/library sends when you pass no flags. The values mirror
+the app, not arbitrary choices.
+
+### Request defaults
+
+| setting | default | source |
+|---|---|---|
+| `client_id` (request) | `1189857476` | H5/MTCP client id (`w94.java`) — the record the server authorises |
+| signing clientId | `6363893335161044992` | the `v9k` interceptor shipped with the vesdk retrofit |
+| `version` | `3.22.5` | app versionName |
+| `vesdk_version` | `7.11.4` | `tyk.j()` |
+| `client_language` / `client_os` / `client_model` | `zh_CN` / `14` / `Pixel 6` | `jwa` (HeaderInterceptor) common params |
+| `client_network` / `client_channel_id` | `wifi` / `official` | `jwa` |
+| `gid` | `1234567890` | any numeric device id; rotated on `1999` |
+| `invoke_from` | `1` | `RealCloudHandler.delivery()` |
+| signature | `sig`, `sigTime` (now, ms), `sigVersion=1.2` | `libnativeff.so` |
+
+### Delivery defaults (`scenario = ai_repair`)
+
+| field | default |
+|---|---|
+| `type` | `22` (AI repair, video) · `23` if `--photo` |
+| `source_url` | the uploaded Meitu storage URL |
+| `media_info` | `{}` |
+| `j420_trans` | `0` |
+| `force` | `0` |
+| `quality_ai_params` | `{"1":{}}` |
+| `ext_params` | `{"operationList":[{"type":1,"level":1}]}` |
+
+`{"1":{}}` is the app's **"HD / dasar"** state: only the quality operation is enabled
+with `QUALITY_REPAIR_VIDEO_LEVEL_1` (levelIndex 1). Levels 1 and 2 carry no extra
+`AiRepairParam` fields — the app serialises an all-null object, i.e. `{}`.
+
+### Operations
+
+Only enabled operations are sent; the app starts every operation at level 0 (off).
+
+| `--ops` value | operation `type` | effect on `quality_ai_params` |
+|---|---|---|
+| `quality:1` | 1 (画质修复) | key `1` → `{}` |
+| `quality:2` | 1 | key `11` → `{}` |
+| `quality:3` | 1 | key `13` → `{"open_degree":N}` |
+| `quality:4` | 1 | key `54` → `{}` |
+| `super:1/2/3` | 2 (超清) | key `5` → `{"sr_mode":1/2/3}` |
+| `denoise:1/2/3` | 3 (降噪) | key `9` → `{"denoise_level":"low"/"median"/"high"}` |
+| `night:1/2` | 5 (夜景) | key `19` → `{"denoise_level":"low"/"median"}` |
+| `color:1` | 4 (色彩增强) | key `14` → `{}` (no field in the Java switch) |
+| `frames:1` | 6 (补帧) | key `4` → `{}` |
+| `shake:1/2/3` | 7 (防抖) | no key (skipped by the app) |
+
+`--photo` maps quality/super/denoise/night/color to the photo polling keys
+(`2/12/24`, `6`, `10`, `20`, `15`) and adds `return_ext: 1` for quality levels 1..3.
+
+### Polling defaults
+
+| setting | default |
+|---|---|
+| first poll delay | `--poll-ms` (5000 ms; 8000 in the examples above) |
+| overall timeout | `--timeout-ms` 900000 ms |
+| `error_code 29901` | treated as "not ready yet", keeps polling |
+| `error_code 1999` on delivery | throttled: rotate `gid`, back off 5s·1.7ⁿ, up to `--retries` 6 |
+| `error_code 21202` | media fetch failure by the worker (bad `source_url`) |
+
+### Upload defaults
+
+| setting | default | source |
+|---|---|---|
+| strategy host | `https://strategy.app.meitudata.com/` (fallback `strategy-secondary.app.meituyun.com`) | `hcd.java:34` |
+| endpoint | `upload/policy` | `hcd.java:316` |
+| signing clientId | `6184556760494309377` | `hcd.java:303` |
+| `app` (module) | `vesdk` | `w83.f()` |
+| `type` | `vesdk-wink-video` (`vesdk-wink-photo` for images) | `q5m.a.c()` / `q5m.a.b()` |
+| `version` / `app_version` | `1.2.0.9` / `3.22.5` | `hcd.java` |
+| `support_s3_upload` | `true` | `hcd.java` |
+| `suffix` / `platform` | `mp4` / `android` | `hcd.java` |
+| provider | `qiniu` form upload to `https://up-qagw.meitudata.com/` (OSS SigV4 `PUT` as fallback) | response `order` |
+
+---
+
+## How it fits together
+
+```
+local file
+   │  1. GET  strategy.app.meitudata.com/upload/policy?app=vesdk&type=vesdk-wink-video&…
+   │         signed with clientId 6184556760494309377
+   │     → Qiniu token + Aliyun STS credentials
+   │  2. POST multipart to up-qagw.meitudata.com (token, key, file)
+   │     → callback returns https://oss-vesdk-wink-priv.meitudata.com/<key>?k=…&t=…
+   ▼
+delivery   POST vesdk.meitu.com/meitu_ai/delivery
+   │         client_id=1189857476, gid=<numeric>, type=22, source_url=<oss url>,
+   │         quality_ai_params={"1":{}}, sig signed with clientId 6363893335161044992
+   │     → { "msg_id": "…" }
+   ▼
+query      GET  vesdk.meitu.com/meitu_ai/query?msg_id=…
+   │         29901 = not ready yet → keep polling
+   ▼
+result     response.media_info_list[0].media_data → HD mp4
+```
+
+## Library
+
+```js
+const { VesdkClient } = require('./src/api');
+const { uploadFile } = require('./src/upload');
+const { processVideo, download } = require('./src/hd');
+
+const client = new VesdkClient({ gid: '1234567890' });   // optional: token
+const up = await uploadFile('video.mp4');
+const res = await processVideo(client, up.url, { operations: [['quality', 1]] });
+await download(res.result.media_data, 'out.mp4');
+```
+
+## Files
+
+| file | purpose |
+|---|---|
+| `src/sig.js` | signer (MD5 + hex nibble swap), port of `libnativeff.so` |
+| `src/secrets.js` | 108 `clientId → secret` pairs from the native table |
+| `src/api.js` | `VesdkClient` for `vesdk.meitu.com` |
+| `src/delivery.js` | delivery body builder (`type`, `quality_ai_params`, `ext_params`) |
+| `src/upload.js` | Wink upload flow (`upload/policy` → Qiniu / OSS SigV4) |
+| `src/hd.js` | delivery → poll → result → download, with throttle retry |
+| `src/gid.js` | Meitu analytics (Teemo) gid token — not needed, kept for reference |
+| `cli.js` | command line interface |
+| `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
+| `docs/REVERSE-ENGINEERING.md` | full derivation, evidence and server observations |
+
+## Verification
+
+* the signer matches the Python reference on 50 random inputs (0 mismatches),
+  and is accepted by the live server (`code:0`);
+* `type=22` without `quality_ai_params` is rejected (`invalid quality_ai_params`),
+  with `{"1":{}}` it is accepted — matching the Java branch that only fills the
+  parameter for `CloudType.AI_REPAIR`;
+* full guest run: upload → delivery → query → 1080×1080 result.
+
+## Not done / caveats
+
+* Only `ai_repair` (`type=22`, video) has been exercised end-to-end; `pro`
+  (`type=124`/`212`) and `quality_hd` (`type=1`) are implemented but unverified.
+* No account/quota means the service throttles (`1999`) after several requests from
+  the same device id; the client rotates the numeric `gid` and backs off.
+* `src/gid.js` reproduces the analytics gid protocol but the guest payload is
+  rejected server-side; it is not on the path used here.
+
+## Disclaimer
+
+For research and interoperability only. It talks to third-party production services
+without an account — use it responsibly and respect Meitu's terms of service. No
+Wink code or assets are redistributed here; only the protocol behaviour was
+reimplemented.
+
+MIT © Valdaz

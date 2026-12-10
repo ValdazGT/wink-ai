@@ -1,0 +1,7 @@
+node_modules/
+*.log
+out.mp4
+out/
+.DS_Store
+__pycache__/
+*.pyc
