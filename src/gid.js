@@ -16,11 +16,25 @@
 
 import crypto from 'node:crypto';
 
-const APP_KEY_HEX = '844506C7C008CF1B';
+// The arsc holds two consecutive triples. The first is the production pair
+// (teemo_app_key / _app_password / _rsa_key, ids 0x7f140fe2..0x7f140fe4) and is
+// what n0p.c() reads in a normal build; the second (0x7f140fe6..0x7f140fe8) is the
+// teemo_test_* set selected only in test mode. Do not cross them.
+const APP_KEY_HEX = '844506C7C008CF1B';          // 0x7f140fe2, production
 const RSA_KEY_B64 = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCIG21isWaUasAwETI38MyRC6mSW4iibBzBD08Pco3Kz/4f+bP39zLT7NACtVtQ3C1L20g99r2OStlcPrzWs76GnjR6ypsMNh8SxWI4w72IEuyF4yoaQKHYNmiQDApM8IlkPIdEN8NptVLNkKk5XyVj/cP/KCzRy0Ig4qbak5VFgQIDAQAB';
+
+// Test pair, kept so a test-mode run can be reproduced.
+const APP_KEY_TEST_HEX = '9D035E4CECA879DB';     // 0x7f140fe6
+const RSA_KEY_TEST_B64 = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCc3UgZUuqsHpZQ4uburoqlemeDmgwowXdaAhBvmn0UhTfA+bwP4HnCuCgx6FOVDHroq0oyKShNX3/aspk+6tUQXQMG4EN0KGI1gG5TZCPTnup7Xt43jnjYDWAu2SpYcrcxmCm/4/PMcPB+9Rj7uc/4DSStHBbEqV4OnWmmEHscXQIDAQAB';
 const APP_KEY = Buffer.from(APP_KEY_HEX, 'hex');           // 8 bytes
+const APP_KEY_TEST = Buffer.from(APP_KEY_TEST_HEX, 'hex');
 const RSA_PUB = crypto.createPublicKey({
   key: Buffer.from(RSA_KEY_B64, 'base64'),
+  format: 'der',
+  type: 'spki',
+});
+const RSA_PUB_TEST = crypto.createPublicKey({
+  key: Buffer.from(RSA_KEY_TEST_B64, 'base64'),
   format: 'der',
   type: 'spki',
 });
@@ -46,10 +60,11 @@ function frameHeader(ver, appKey, ts, md5, aesKey, rsaBlob) {
  * Builds the request frame for POST {host}/token/refresh.
  *
  * @param {object} deviceInfo - The JSON the app serialises.
+ * @param {object} [opts] - `test: true` swaps in the teemo_test_* key pair.
  * @returns {{body: Buffer, aesKey: Buffer, aesIv: Buffer}} The key/IV are also
  *   needed to decrypt the response.
  */
-function buildRequest(deviceInfo) {
+function buildRequest(deviceInfo, opts = {}) {
   const aesKey = Buffer.from(randomHex(16), 'hex');  // tro.this.b
   const aesIv = Buffer.from(randomHex(16), 'hex');   // tro.this.f
 
@@ -63,9 +78,9 @@ function buildRequest(deviceInfo) {
   const md5 = crypto.createHash('md5').update(bodyForSign).digest();
 
   const rsaBlob = crypto.publicEncrypt(
-    { key: RSA_PUB, padding: crypto.constants.RSA_PKCS1_PADDING }, aesKey);
+    { key: opts.test ? RSA_PUB_TEST : RSA_PUB, padding: crypto.constants.RSA_PKCS1_PADDING }, aesKey);
 
-  const hdr = frameHeader(ET_VERSION, APP_KEY, ts, md5, aesKey, rsaBlob);
+  const hdr = frameHeader(ET_VERSION, opts.test ? APP_KEY_TEST : APP_KEY, ts, md5, aesKey, rsaBlob);
   const total = 7 + hdr.length + aesBody.length;
   const head = Buffer.alloc(7);
   head.writeUInt8(4, 0);
@@ -190,7 +205,7 @@ async function refreshGid(opts = {}) {
 }
 
 async function post(json, path, opts = {}) {
-  const { body, aesKey, aesIv } = buildRequest(json);
+  const { body, aesKey, aesIv } = buildRequest(json, opts);
   const hosts = opts.hosts || HOSTS;
   const results = [];
   for (const h of hosts) {
@@ -215,5 +230,5 @@ async function post(json, path, opts = {}) {
 export {
   buildRequest, parseResponse, post,
   deviceInfoJson, refreshGidPayload, refreshGid, fetchGidToken,
-  ET_VERSION, APP_KEY_HEX, HOSTS,
+  ET_VERSION, APP_KEY_HEX, APP_KEY_TEST_HEX, HOSTS,
 };

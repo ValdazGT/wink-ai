@@ -46,12 +46,23 @@ against `gondar`, then the two `gm.*` mirrors, in that order.
 `n0p.c()` reads the crypto material from resources. Resolved from
 `split/resources.arsc` for `com.meitu.wink`:
 
-| resource | id | value |
+The arsc holds two consecutive triples. Resolved by id from
+`split/resources.arsc`, in the order the names appear in the table:
+
+| id | name | value |
 |---|---|---|
-| `teemo_app_key` | `0x7f140fe2` | `844506C7C008CF1B` |
-| `teemo_app_password` | `0x7f140fe3` | `ODE3NWYzOTYtYzFjNi00NTE3LWIxZjktNDllMjg2ZDA5YjJj` |
-| `teemo_rsa_key` | `0x7f140fe4` | `MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCIG21isWaUasAwETI38MyRC6mSW4iibBzBD08Pco3Kz/4f+bP39zLT7NACtVtQ3C1L20g99r2OStlcPrzWs76GnjR6ypsMNh8SxWI4w72IEuyF4yoaQKHYNmiQDApM8IlkPIdEN8NptVLNkKk5XyVj/cP/KCzRy0Ig4qbak5VFgQIDAQAB` (RSA-1024, SPKI) |
-| `teemo_et_version` | `0x7f0c0129` | `1` |
+| `0x7f140fe2` | `teemo_app_key` | `844506C7C008CF1B` |
+| `0x7f140fe3` | `teemo_app_password` | `ODE3NWYzOTYtYzFjNi00NTE3LWIxZjktNDllMjg2ZDA5YjJj` |
+| `0x7f140fe4` | `teemo_rsa_key` | `MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCIG21isWaUasAwETI38MyRC6mSW4iibBzBD08Pco3Kz/4f+bP39zLT7NACtVtQ3C1L20g99r2OStlcPrzWs76GnjR6ypsMNh8SxWI4w72IEuyF4yoaQKHYNmiQDApM8IlkPIdEN8NptVLNkKk5XyVj/cP/KCzRy0Ig4qbak5VFgQIDAQAB` |
+| `0x7f140fe6` | `teemo_test_app_key` | `9D035E4CECA879DB` |
+| `0x7f140fe7` | `teemo_test_app_password` | `MzQ0NmNlNzYtMjlhZC00ZjA2LTg5YTctODNkNGI4NWUyZmNh` |
+| `0x7f140fe8` | `teemo_test_rsa_key` | `MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCc3UgZUuqsHpZQ4uburoqlemeDmgwowXdaAhBvmn0UhTfA+bwP4HnCuCgx6FOVDHroq0oyKShNX3/aspk+6tUQXQMG4EN0KGI1gG5TZCPTnup7Xt43jnjYDWAu2SpYcrcxmCm/4/PMcPB+9Rj7uc/4DSStHBbEqV4OnWmmEHscXQIDAQAB` |
+| `0x7f0c0129` | `teemo_et_version` | `1` |
+
+The first triple is what a normal build uses; the second is only read when the SDK
+runs in test mode. `src/gid.js` defaults to the production pair and exposes the
+test one through `buildRequest(json, { test: true })`. Both are RSA-1024 in SPKI
+form for the `_rsa_key` entries.
 
 The `teemo_test_*` resources hold a second pair (`9D035E4CECA879DB` and a
 different RSA key); they are only read when the SDK runs in test mode
