@@ -395,6 +395,7 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 | [14 Glossary](docs/14-glossary.md) | obfuscated names decoded |
 | [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
 | [16 Progress](docs/16-progress.md) | what the server exposes while a task runs |
+| [17 HD video pipeline](docs/17-hd-video-pipeline.md) | the app's chain from HD tap to result, and where 1999 comes from |
 
 ## Disclaimer
 

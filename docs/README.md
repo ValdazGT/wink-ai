@@ -23,6 +23,7 @@ Read in order for the complete picture, or jump to a topic.
 | 14 | [Glossary](14-glossary.md) | obfuscated class/field/function names and what they really are |
 | 15 | [HD for images and videos](15-images-and-videos.md) | the two media paths, side by side, with CLI and module examples |
 | 16 | [Watching render progress](16-progress.md) | what the server exposes, the app's ETA formula, batch polling |
+| 17 | [The app's HD video pipeline](17-hd-video-pipeline.md) | the chain, the pre-upload re-encode, the cover, and how 1999 surfaces |
 
 ## TL;DR
 
