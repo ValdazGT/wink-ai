@@ -1,26 +1,32 @@
 'use strict';
 
-// High-level "HD video" flow: delivery -> poll -> result URL.
-//
-// Verified end-to-end against the live server with no account:
-//   gid=1234567890 (any numeric device id) -> HTTP 200 -> msg_id
-//   query -> error_code 0 + media_info_list[0].media_data (HD mp4 URL)
+// Delivery -> poll -> result. Works without an account: a numeric `gid` satisfies
+// the server's device gate, and the result arrives as a media URL.
 
 const fs = require('fs');
 const { buildDelivery } = require('./delivery');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const PENDING = new Set([0, 29901]);   // 29901 = task record not visible yet
+// 29901 means the task record is not visible yet; 0 is the success code.
+const PENDING = new Set([0, 29901]);
 
-/** The server only wants a numeric device id; rotating it clears per-device throttling. */
+// The server accepts any numeric device id; rotating it clears the per-device
+// throttle because the limit is tracked per gid.
 function randomGid() {
   return String(Math.floor(1e9 + Math.random() * 9e9));
 }
 
 /**
- * delivery with automatic retry. Code 1999 ("too many users right now") is a
- * per-device throttle: rotate the numeric gid and back off.
+ * Sends the delivery request, retrying while the server throttles.
+ *
+ * Error 1999 ("当前使用人数较多") is per gid, so each retry swaps in a fresh numeric
+ * id and waits with exponential backoff.
+ *
+ * @param {object} client - VesdkClient (needs setGid).
+ * @param {Record<string, string>} fields
+ * @param {{retries?: number, rotateGid?: boolean, onProgress?: Function}} [opts]
+ * @returns {Promise<object>} Parsed delivery response (meta.code === 0).
  */
 async function deliverWithRetry(client, fields, opts = {}) {
   const max = opts.retries == null ? 6 : opts.retries;
@@ -48,13 +54,16 @@ async function deliverWithRetry(client, fields, opts = {}) {
 }
 
 /**
- * @param {VesdkClient} client
- * @param {string} sourceUrl   public URL the server can fetch
+ * Runs a full cloud task and waits for its result.
+ *
+ * @param {object} client - VesdkClient.
+ * @param {string} sourceUrl - URL the Meitu worker can fetch; third-party hosts
+ *   usually fail with error 21202.
  * @param {object} [opts]
  * @param {number} [opts.pollMs=5000]
  * @param {number} [opts.timeoutMs=900000]
- * @param {(resp:object, n:number)=>void} [opts.onProgress]
- * @param {'ai_repair'|'pro'|'quality_hd'} [opts.scenario='ai_repair']
+ * @param {(resp: object, n: number) => void} [opts.onProgress]
+ * @returns {Promise<{msgId: string, fields: object, result: object, raw: object}>}
  */
 async function processVideo(client, sourceUrl, opts = {}) {
   const scenario = opts.scenario || 'ai_repair';

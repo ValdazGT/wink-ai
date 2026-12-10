@@ -1,28 +1,18 @@
 #!/usr/bin/env python3
 """VESDK (vesdk.meitu.com) request signer.
 
-Reconstructed from Wink 3.22.5 (com.meitu.wink) native library
-lib/arm64-v8a/libnativeff.so  sha256 641a1ef30e6090f7f1b23bff13c445564216cc078f793870f4dc4459f317a179
+Reimplements libnativeff.so (sha256
+641a1ef30e6090f7f1b23bff13c445564216cc078f793870f4dc4459f317a179).
 
-Call path (javacode):
-  com.meitu.videoedit...SigInterceptor (v9k/u9k)
-    -> com.meitu.library.elf.ElfReader.nativeReadElf / nativeReadElfV1 (libnativeff.so)
-    -> SigEntity.generatorSig(path, String[] values, clientId)
-         returns {sig, sigVersion="1.2", sigTime=<ms>}
-
-Native algorithm (FUN_0010ceb0 @0xceb0):
-  payload = path
-          + join(sort(values))            # std::sort on vector<string>, byte-wise
-          + secret(clientId)              # 108-entry table in .bss, built by FUN_00109fd0
-          + decimal(sigTime_ms)
-  digest  = MD5(payload)
-  sig     = hex(digest) with the two hex digits of every byte swapped
+The native signer builds `path + sorted(values) + secret(clientId) + sigTime`,
+MD5s it, then emits the hex with the two digits of every byte swapped. The swap
+is not cosmetic: the server rejects an unswapped digest with `sig校验失败`.
 """
 
-import hashlib  # noqa: E402
+import hashlib
 import time
 
-# clientId -> secret table (libnativeff.so, FUN_00109fd0 @0x9fd0)
+# Signing clientId -> secret, as the native loader builds it at load time.
 SECRETS = {
     '10000': 'secret.reseved.com',
     '10001': 'bdaefd747c7d594f',
@@ -143,6 +133,7 @@ def secret_for(client_id):
 
 
 def md5_nibble_swap_hex(data):
+    """MD5 hex with the two hex digits of every byte swapped."""
     digest = hashlib.md5(data).digest()
     return ''.join('%x%x' % (b & 0x0F, b >> 4) for b in digest)
 
@@ -153,7 +144,7 @@ def sign(path, values, client_id, ts_ms=None, extra_native_tag=False):
     path     : request path as the app computes it (leading '/' or '/v../' stripped)
     values   : list of parameter VALUE strings (query values in order, plus
                Access-Token header value and POST body values, as the app does)
-    client_id: clientId handed to ElfReader.nativeReadElf (the *signing* client id)
+    client_id: the signing clientId (must exist in the secret table)
     """
     if ts_ms is None:
         ts_ms = int(time.time() * 1000)
@@ -169,7 +160,7 @@ def sign(path, values, client_id, ts_ms=None, extra_native_tag=False):
 
 
 def path_of(url_path):
-    """Replicates the Java `path` normalisation before nativeReadElf."""
+    """Strips the leading '/' or '/vN/' segment, as the client does."""
     p = url_path or ''
     if p.startswith('/v'):
         i = p.find('/', 2)

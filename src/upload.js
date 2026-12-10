@@ -1,15 +1,11 @@
 'use strict';
 
-// Wink's own upload flow (Puff strategy -> Qiniu/OSS) so the cloud task can
-// fetch the source video from Meitu's own storage instead of a third-party host.
+// Uploads media through Meitu's own storage. The cloud worker fetches source_url
+// itself, so a third-party host fails with error 21202 (403 or unreachable); the
+// app solves this with the Puff "upload/policy" flow replayed here.
 //
-// Reconstructed from:
-//   defpackage/hcd.java   (upload/policy request + sign with clientId 6184556760494309377)
-//   defpackage/q5m.java   (PuffFileType tags: "vesdk-wink-video" / "vesdk-wink-photo")
-//   defpackage/w83.java   (module "vesdk")
-//
-// Free hosts (catbox/pomf/tmpfiles/…) fail: the Meitu fetcher cannot reach them
-// (error_code 21202 "Network is unreachable" / "HTTP 403").
+// The policy request is signed with its own clientId (6184556760494309377), not
+// the one used for vesdk API calls.
 
 const crypto = require('crypto');
 const { sign } = require('./sig');
@@ -22,6 +18,45 @@ const UPLOAD_SIGN_ID = '6184556760494309377';
 const MODULE = 'vesdk';
 const VIDEO_TYPE = 'vesdk-wink-video';
 const PHOTO_TYPE = 'vesdk-wink-photo';
+
+const VIDEO_EXT = /^.*\.(mp4|mov|m4v|webm|mkv|avi|flv|3gp|3g2|ts|mts|m2ts|wmv|gif)$/i;
+const PHOTO_EXT = /^.*\.(jpg|jpeg|png|webp|bmp|heic|heif|tif|tiff|avif)$/i;
+
+function isPhotoFile(file) { return !!file && PHOTO_EXT.test(String(file)); }
+function isVideoFile(file) { return !!file && VIDEO_EXT.test(String(file)); }
+
+/**
+ * Picks the upload policy key for a file. The policy carries a MIME allowlist,
+ * so sending an image through the video policy is rejected with
+ * "MIME type not allowed" — hence the extension check.
+ *
+ * @param {string} [file]
+ * @param {boolean} [video] - Explicit media kind; false forces the photo policy.
+ * @returns {string}
+ */
+function defaultUploadType(file, video) {
+  if (video === false) return PHOTO_TYPE;
+  if (video === true && !isPhotoFile(file)) return VIDEO_TYPE;
+  if (isPhotoFile(file)) return PHOTO_TYPE;
+  if (isVideoFile(file)) return VIDEO_TYPE;
+  return VIDEO_TYPE;
+}
+
+function defaultSuffix(file, type) {
+  const m = file && String(file).match(/\.([A-Za-z0-9]+)$/);
+  if (m) return m[1].toLowerCase();
+  return type === PHOTO_TYPE ? 'jpg' : 'mp4';
+}
+
+function guessMime(file) {
+  return /^.*\.(jpg|jpeg)$/i.test(String(file)) ? 'image/jpeg'
+    : /^.*\.png$/i.test(String(file)) ? 'image/png'
+    : /^.*\.webp$/i.test(String(file)) ? 'image/webp'
+    : /^.*\.(mov)$/i.test(String(file)) ? 'video/quicktime'
+    : /^.*\.(webm)$/i.test(String(file)) ? 'video/webm'
+    : /^.*\.(mp4|m4v)$/i.test(String(file)) ? 'video/mp4'
+    : 'application/octet-stream';
+}
 
 function multipart(fields, fileField, filename, mime, data) {
   const boundary = '----wink' + crypto.randomBytes(12).toString('hex');
@@ -39,11 +74,15 @@ function multipart(fields, fileField, filename, mime, data) {
 }
 
 /**
- * GET {strategy}/upload/policy — returns the parsed policy object.
- * @param {string} type "vesdk-wink-video" | "vesdk-wink-photo"
+ * Requests an upload policy from the strategy hosts.
+ *
+ * @param {object} [opts]
+ * @param {string} [opts.type] - Policy key; defaults to the video policy.
+ * @returns {Promise<object>} First entry of the returned policy array.
  */
 async function requestPolicy(opts = {}) {
   const type = opts.type || VIDEO_TYPE;
+  const file = opts.filename;
   const params = [
     ['app', MODULE],
     ['type', type],
@@ -51,7 +90,7 @@ async function requestPolicy(opts = {}) {
     ['version', '1.2.0.9'],
     ['app_version', opts.appVersion || '3.22.5'],
     ['support_s3_upload', 'true'],
-    ['suffix', opts.suffix == null ? 'mp4' : opts.suffix],
+    ['suffix', opts.suffix == null ? defaultSuffix(file, type) : opts.suffix],
     ['platform', 'android'],
   ];
   const values = params.map(([, v]) => String(v));
@@ -76,20 +115,24 @@ async function requestPolicy(opts = {}) {
 }
 
 /**
- * Upload a local file through Wink's storage and return its public-ish URL
- * (an oss-vesdk-wink-priv.meitudata.com URL with a signed query).
+ * Uploads an in-memory buffer and returns the stored URL plus the raw policy.
+ *
+ * @param {Buffer|Uint8Array} data
+ * @param {object} [opts] - See requestPolicy; plus filename/mime/provider.
+ * @returns {Promise<{url: string, storage: string, policy: object, response: any}>}
  */
 async function uploadBuffer(data, opts = {}) {
   const policy = await requestPolicy(opts);
   const order = policy.order || ['qiniu'];
   const results = [];
 
-  // 1) Qiniu form upload (works without extra deps)
+  // Qiniu multipart upload; the response callback returns the final URL.
   if (order.includes('qiniu') && policy.qiniu && opts.useOss !== true) {
     const qi = policy.qiniu;
     const { body, contentType } = multipart(
       { token: qi.token, key: qi.key },
-      'file', opts.filename || 'video.mp4', opts.mime || 'video/mp4', data);
+      'file', opts.filename || 'video.mp4',
+      opts.mime || guessMime(opts.filename) , data);
     const res = await fetch((qi.url || 'https://up-qagw.meitudata.com') + '/', {
       method: 'POST', headers: { 'Content-Type': contentType, 'User-Agent': 'okhttp/4.12.0' }, body,
     });
@@ -101,7 +144,7 @@ async function uploadBuffer(data, opts = {}) {
     throw new Error('qiniu upload failed: ' + JSON.stringify(json).slice(0, 300));
   }
 
-  // 2) OSS (Aliyun SigV4) PUT — used when only the oss provider is returned
+  // Aliyun OSS SigV4 PUT, for policies whose order offers oss first.
   const oss = policy.oss;
   if (oss && oss.credentials) {
     const date = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '') ;  // YYYYMMDDTHHMMSSZ
@@ -141,9 +184,20 @@ async function uploadBuffer(data, opts = {}) {
   throw new Error('no upload provider available: ' + JSON.stringify(order));
 }
 
+/**
+ * Uploads a file from disk.
+ *
+ * @param {string} path
+ * @param {object} [opts]
+ * @returns {Promise<{url: string, storage: string, policy: object, response: any}>}
+ */
 async function uploadFile(path, opts = {}) {
   const fs = require('fs');
   return uploadBuffer(fs.readFileSync(path), opts);
 }
 
-module.exports = { requestPolicy, uploadBuffer, uploadFile, VIDEO_TYPE, PHOTO_TYPE, MODULE, UPLOAD_SIGN_ID };
+module.exports = {
+  requestPolicy, uploadBuffer, uploadFile,
+  VIDEO_TYPE, PHOTO_TYPE, MODULE, UPLOAD_SIGN_ID,
+  defaultUploadType, defaultSuffix, guessMime, isPhotoFile, isVideoFile,
+};

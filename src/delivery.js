@@ -1,22 +1,18 @@
 'use strict';
 
-// POST /meitu_ai/delivery body builder — port of Wink 3.22.5.
+// Builds the POST /meitu_ai/delivery body, mirroring fb1 (AiRepairHelper.kt) and
+// RealCloudHandler.delivery().
 //
-// Chain: MenuQualityRepairFragment -> cloud.level.* -> fb1 (AiRepairHelper.kt)
-//   -> RealCloudHandler.delivery() -> zhm.n(...) (@POST @FormUrlEncoded).
-//
-// NOTE the wire `type` is the *polling type* (VideoEditCache.getCloudType()),
-// not the CloudType id:
-//   1,2,11,12,13,24,54,55,72,73,90,91,111,112,128,129,154,163 -> VIDEO_REPAIR (id 1)
-//   22,23 -> AI_REPAIR (id 14);  123,124,246 -> AI_REPAIR_PRO (id 46)
-//   212 -> AI_REPAIR_PRO video with ai_repair_algorithm_version == 1
-//   (71/104 -> 115)
+// The wire `type` is the polling type from VideoEditCache.getCloudType(), not the
+// CloudType id: 22/23 = AI_REPAIR, 123/124/246 = AI_REPAIR_PRO, 1 = VIDEO_REPAIR.
+// Full mapping: docs/06-delivery.md.
 
 const OPERATION_TYPE = {
   quality: 1, super: 2, denoise: 3, color: 4, night: 5, frames: 6, shake: 7,
 };
 
-// LevelEnum(levelIndex, cloudPollingType) -> quality_ai_params key
+// `${kind}:${video ? 1 : 0}:${levelIndex}` -> the level's cloudPollingType, which
+// is the key used inside quality_ai_params.
 const LEVEL_POLLING = new Map([
   ['quality:1:1', 1], ['quality:1:2', 11], ['quality:1:3', 13], ['quality:1:4', 54],
   ['quality:0:1', 2], ['quality:0:2', 12], ['quality:0:3', 24],
@@ -30,6 +26,8 @@ const LEVEL_POLLING = new Map([
   ['shake:1:1', null], ['shake:1:2', null], ['shake:1:3', null],
 ]);
 
+// Which AiRepairParam fields a level contributes. Levels the app's switch-map does
+// not list keep every field null, so Gson serialises them as `{}`.
 function aiRepairParam(kind, level, video, openDegree) {
   const p = {};
   if (kind === 'quality' && video && level === 3) {
@@ -47,8 +45,11 @@ function aiRepairParam(kind, level, video, openDegree) {
 }
 
 /**
- * @param {Array<[string, number]>} ops  e.g. [['quality',1],['denoise',1]]
- * @returns {{quality_ai_params?:string, ext_params:string}} JSON strings
+ * @param {Array<[string, number]>} ops - (kind, level) pairs, e.g. [['quality', 1]].
+ * @param {{video?: boolean, openDegree?: number|null, aiRepair?: boolean}} [opts]
+ *   `aiRepair: false` drops quality_ai_params, which the server only wants for
+ *   the AI_REPAIR engine.
+ * @returns {{quality_ai_params?: string, ext_params: string}} JSON strings.
  */
 function buildOperations(ops, { video = true, openDegree = null, aiRepair = true } = {}) {
   const operationList = [];
@@ -64,14 +65,13 @@ function buildOperations(ops, { video = true, openDegree = null, aiRepair = true
 }
 
 /**
- * Build delivery fields for a scenario.
  * @param {'ai_repair'|'pro'|'quality_hd'} scenario
+ * @returns {Record<string, string>} form fields for /meitu_ai/delivery.
  */
 function buildDelivery(scenario, sourceUrl, opts = {}) {
   if (scenario === 'ai_repair') {
-    // Default = the app's "HD / dasar" state: only the quality operation is on
-    // (level 1 -> polling 1 -> quality_ai_params {"1":{}}). Denoise/super/… are
-    // extra operations the user has to enable, exactly like in the app.
+    // Matches the app's default "HD / dasar": only quality is enabled (level 1 ->
+    // polling 1 -> quality_ai_params {"1":{}}). Denoise/super/... are opt-in.
     const operations = opts.operations || [['quality', opts.level || 1]];
     const { quality_ai_params, ext_params } = buildOperations(operations,
       { video: opts.video !== false, openDegree: opts.openDegree });
@@ -94,7 +94,7 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
       j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
   }
-  // quality_hd: level 1 ("HD/dasar") -> polling type 1 -> CloudType VIDEO_REPAIR
+  // quality_hd goes through the classic VIDEO_REPAIR engine (polling type 1).
   return {
     type: opts.type || '1',
     source_url: sourceUrl,

@@ -1,6 +1,8 @@
 'use strict';
 
-// clientId -> secret, extracted from libnativeff.so (FUN_00109fd0 @0x9fd0).
+// Signing clientId -> secret, as the native loader builds it from .rodata at load
+// time. The table is keyed by a hash of the id, so this is the only place the
+// plaintext mapping is available.
 const SECRETS = {
   '10000': 'secret.reseved.com',
   '10001': 'bdaefd747c7d594f',
@@ -114,6 +116,7 @@ const SECRETS = {
 
 const SIG_VERSION = '1.2';
 
+// A missing id yields "", which the server rejects as an invalid signature.
 function secretFor(clientId) {
   return Object.prototype.hasOwnProperty.call(SECRETS, String(clientId)) ? SECRETS[String(clientId)] : '';
 }

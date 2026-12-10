@@ -5,7 +5,8 @@ const { VesdkClient } = require('./src/api');
 const { buildDelivery } = require('./src/delivery');
 const { sign } = require('./src/sig');
 const { processVideo, download } = require('./src/hd');
-const { uploadFile } = require('./src/upload');
+const { uploadFile, defaultUploadType } = require('./src/upload');
+const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
 const settingsLib = require('./src/settings');
 const { loadSettings, toOpts, validate } = settingsLib;
 
@@ -109,12 +110,17 @@ function clientOf(opts) {
 }
 
 function uploadOptsOf(opts, file) {
+  const filename = opts.uploadFilename || (file ? file.split('/').pop() : undefined);
+  // The media kind (--photo / --video / file extension) wins over a stale
+  // settings.upload.type, so `--photo` always uses the photo policy.
+  const want = defaultUploadType(file || filename, opts.video);
+  const type = (opts.uploadType && kindOf(opts.uploadType) === kindOf(want)) ? opts.uploadType : want;
   return {
-    type: opts.uploadType,
+    type,
     provider: opts.uploadProvider,
     appVersion: opts.appVersion,
     useOss: opts.uploadProvider === 'oss',
-    filename: opts.uploadFilename || (file ? file.split('/').pop() : undefined),
+    filename,
     mime: opts.uploadMime || undefined,
   };
 }

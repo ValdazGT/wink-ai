@@ -1,16 +1,12 @@
 'use strict';
 
-// Meitu analytics "Teemo / UGTR" device-token client (Node.js).
+// Meitu analytics ("Teemo"/UGTR) device-token client.
 //
-// This is what gives Wink its device `gid` without any account.
-// Reconstructed from:
-//   defpackage/tro.java      (framing + AES + RSA + MD5 sign)
-//   defpackage/s0p.java      (request JSON + response parse)
-//   defpackage/i2p.java      (POST {gondar,rabbit}/token/refresh)
-//   defpackage/qaq.java      (RSA PKCS1 encrypt / MD5withRSA verify)
-//   defpackage/o64.java      (MD5)
-//   com/teemo/setup/TeemoConfigFactory.java  (hosts)
-//   resources: teemo_app_key / teemo_rsa_key / teemo_et_version
+// Not on the request path: the vesdk server accepts any numeric `gid`, so this is
+// kept only as a reference for how the app obtains its real device id.
+//
+// The request body is AES-CBC inside an RSA-encrypted frame; see
+// docs/12-analytics-ugtr-protocol.md.
 
 const crypto = require('crypto');
 
@@ -41,13 +37,15 @@ function frameHeader(ver, appKey, ts, md5, aesKey, rsaBlob) {
 }
 
 /**
- * Build the request for POST {host}/token/refresh.
- * @param {object} deviceInfo the s0p.d() JSON
- * @returns {{body:Buffer, aesKey:Buffer, aesIv:Buffer}}
+ * Builds the request frame for POST {host}/token/refresh.
+ *
+ * @param {object} deviceInfo - The JSON the app serialises.
+ * @returns {{body: Buffer, aesKey: Buffer, aesIv: Buffer}} The key/IV are also
+ *   needed to decrypt the response.
  */
 function buildRequest(deviceInfo) {
-  const aesKey = Buffer.from(randomHex(16), 'hex');  // this.b
-  const aesIv = Buffer.from(randomHex(16), 'hex');   // this.f
+  const aesKey = Buffer.from(randomHex(16), 'hex');  // tro.this.b
+  const aesIv = Buffer.from(randomHex(16), 'hex');   // tro.this.f
 
   const json = Buffer.from(JSON.stringify(deviceInfo), 'utf8');
   const cipher = crypto.createCipheriv('aes-128-cbc', aesKey, aesIv);
@@ -71,9 +69,8 @@ function buildRequest(deviceInfo) {
   return { body: Buffer.concat([head, hdr, aesBody]), aesKey, aesIv };
 }
 
-/**
- * Parse a tro.b() response frame -> { state, raw, json }
- */
+// Parses a tro.b() frame: int length, short header size, short state, then the
+// signature and the encrypted body when state is 1 or 2.
 function parseResponse(buf, aesKey, aesIv) {
   if (!buf || buf.length < 8) return { state: -1, raw: buf };
   const total = buf.readInt32BE(0);
@@ -123,7 +120,10 @@ const HOSTS = [
 ];
 
 /**
- * Register/fetch a device gid token. Returns the first successful response.
+ * Registers the device and returns the responses from each host tried.
+ *
+ * @param {object} [opts] - host list and device-info overrides.
+ * @returns {Promise<Array<object>>} One entry per attempted host.
  */
 async function fetchGidToken(opts = {}) {
   const json = deviceInfoJson(opts);

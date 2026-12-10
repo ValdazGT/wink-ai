@@ -1,12 +1,35 @@
 {
   "name": "wink-hd",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Node.js client for vesdk.meitu.com (Wink HD video / AI repair) - request signer, upload flow and cloud delivery, no account required",
-  "main": "src/api.js",
+  "main": "src/index.js",
+  "module": "index.mjs",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./settings.json": "./settings.json",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "wink-hd": "cli.js"
   },
-  "license": "MIT",
+  "files": [
+    "cli.js",
+    "index.mjs",
+    "index.d.ts",
+    "settings.json",
+    "src/",
+    "examples/",
+    "docs/",
+    "tools/",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node cli.js sign /builtin_material/localize a b",
     "start": "node cli.js"
@@ -20,6 +43,7 @@
     "reverse-engineering"
   ],
   "author": "Valdaz",
+  "license": "MIT",
   "private": true,
   "engines": {
     "node": ">=18"

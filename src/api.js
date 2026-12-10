@@ -1,8 +1,7 @@
 'use strict';
 
-// Minimal HTTP client for vesdk.meitu.com using Wink's own signature scheme.
-// No account is required by the protocol itself; a device `gid` is what the
-// server uses to gate quota (see README).
+// HTTP client for vesdk.meitu.com. The protocol itself needs no account: the
+// server gates cloud tasks on a numeric `gid`, not on a login.
 
 const { signedParams } = require('./sig');
 
@@ -11,7 +10,7 @@ const SIGN_ID = '6363893335161044992';  // app clientId the vesdk retrofit signs
 const WEB_CLIENT_ID = '1189857476';     // client_id the server authorises for these routes
 const UA = 'okhttp/4.12.0';
 
-// jwa (HeaderInterceptor) common params the server expects
+// Params jwa (HeaderInterceptor) always sends; the server expects them.
 const COMMON = [
   ['version', '3.22.5'],
   ['vesdk_version', '7.11.4'],
@@ -35,9 +34,9 @@ class VesdkClient {
 
   setGid(gid) { this.gid = String(gid); return this; }
 
+  // A Map dedupes keys so a caller param can override a default; the server's
+  // signature check breaks on duplicate query parameters.
   _common(extra) {
-    // Map keeps keys unique; caller params override the defaults (no duplicate
-    // query params — the server's sig is sensitive to duplicates).
     const m = new Map();
     m.set('client_id', this.clientId);
     for (const [k, v] of COMMON) m.set(k, v);
@@ -81,7 +80,7 @@ class VesdkClient {
   get(path, params) { return this._request('GET', path, this._common(params)); }
   post(path, params) { return this._request('POST', path, this._common(params)); }
 
-  // --- endpoints (aim/zhm Retrofit interfaces) ---
+  // Endpoints used here; see docs/05-api-reference.md for the Retrofit declarations.
   qualityInit() { return this.get('/meitu_ai/quality_init', []); }
   funcList() { return this.get('/subscribe/func_list', []); }
   onlineSwitch() { return this.get('/common/online_switch', []); }
@@ -92,7 +91,7 @@ class VesdkClient {
   query(msgId, invokeFrom = 1) {
     return this.get('/meitu_ai/query', [['msg_id', msgId], ['invoke_from', String(invokeFrom)]]);
   }
-  // POST /meitu_ai/delivery — see vesdk_delivery.py / README for field semantics
+  // Field semantics: docs/06-delivery.md.
   delivery(fields) {
     return this.post('/meitu_ai/delivery', Object.entries(fields).filter(([, v]) => v != null));
   }

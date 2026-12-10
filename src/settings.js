@@ -1,17 +1,14 @@
 'use strict';
 
-// settings.json loader.
-//
-// The file is JSONC on purpose (comments are allowed so the option list can be
-// documented in place). This module strips // and /* */ comments outside of
-// strings, then JSON.parse()s the result.
+// Loads settings.json, which is JSONC so the options can be documented inline.
+// Comments are stripped outside of strings before parsing.
 
 const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_PATH = path.join(__dirname, '..', 'settings.json');
 
-/** Strip // line comments and /* block comments, keeping string contents intact. */
+// Strips // and /* */ comments without touching string contents.
 function stripComments(src) {
   let out = '';
   let i = 0;
@@ -48,7 +45,7 @@ function stripComments(src) {
 }
 
 function parseJsonc(src) {
-  // tolerate a trailing comma before } or ]
+  // Tolerate a trailing comma, which is easy to leave behind when editing by hand.
   return JSON.parse(stripComments(src).replace(/,(\s*[}\]])/g, '$1'));
 }
 
@@ -59,8 +56,7 @@ function loadSettings(file) {
   return { settings: parseJsonc(raw), path: p, found: true };
 }
 
-// ---- option vocabulary (kept in sync with settings.json) -------------------
-
+// Accepted values, kept in sync with the comments in settings.json.
 const OPERATION_KINDS = ['quality', 'super', 'denoise', 'color', 'night', 'frames', 'shake'];
 const LEVEL_RANGE = {
   quality: [1, 4], super: [1, 3], denoise: [1, 3],
@@ -97,10 +93,11 @@ function validate(settings) {
     errors.push('open_degree must be null or 0..100');
   }
   if (settings.upload) {
-    if (settings.upload.type != null && !UPLOAD_TYPES.includes(settings.upload.type)) {
-      errors.push(`upload.type must be one of ${UPLOAD_TYPES.join(' | ')}`);
+    // Empty means "derive from the file", so only a non-empty value is checked.
+    if (settings.upload.type && !UPLOAD_TYPES.includes(settings.upload.type)) {
+      errors.push(`upload.type must be empty or one of ${UPLOAD_TYPES.join(' | ')}`);
     }
-    if (settings.upload.provider != null && !UPLOAD_PROVIDERS.includes(settings.upload.provider)) {
+    if (settings.upload.provider && !UPLOAD_PROVIDERS.includes(settings.upload.provider)) {
       errors.push(`upload.provider must be one of ${UPLOAD_PROVIDERS.join(' | ')}`);
     }
   }
@@ -113,7 +110,7 @@ function validate(settings) {
   return errors;
 }
 
-/** settings.json -> the `opts` object the client/CLI already understands. */
+// Maps settings.json to the option names used across the codebase.
 function toOpts(settings) {
   const s = settings || {};
   const up = s.upload || {};
@@ -133,7 +130,7 @@ function toOpts(settings) {
   if (s.poll_ms != null) opts.pollMs = Number(s.poll_ms);
   if (s.timeout_ms != null) opts.timeoutMs = Number(s.timeout_ms);
   if (s.retries != null) opts.retries = Number(s.retries);
-  if (up.type != null) opts.uploadType = up.type;
+  if (up.type) opts.uploadType = up.type;
   if (up.provider != null) opts.uploadProvider = up.provider;
   if (up.app_version != null) opts.appVersion = up.app_version;
   if (up.filename) opts.uploadFilename = up.filename;

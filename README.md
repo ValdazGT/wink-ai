@@ -125,6 +125,39 @@ Options:
 | `--sign-id` / `--client-id` | override the signing / request client id |
 | `--json` | machine-readable output |
 
+## HD for images and videos
+
+Both media types use the same pipeline. Three things differ:
+
+| | video | image |
+|---|---|---|
+| upload policy | `vesdk-wink-video` | `vesdk-wink-photo` (carries an image MIME allowlist) |
+| delivery `type` | `22` | `23` |
+| `quality_ai_params` keys | `1/11/13/54` (quality) | `2/12/24` (quality, adds `return_ext: 1`) |
+
+```bash
+# video
+node cli.js hd-file clip.mp4  --level 2 --out clip_hd.mp4
+
+# image (--photo switches both the policy and the delivery type)
+node cli.js hd-file photo.jpg --photo --out photo_hd.jpg
+```
+
+```js
+import { WinkHD } from 'wink-hd';
+
+// video: 720p -> 1080p
+await new WinkHD({ gid: '1234567890' }).hdFile('clip.mp4', { out: 'clip_hd.mp4' });
+
+// image: 720x720 -> 1440x1440
+await new WinkHD({ gid: '1234567890', video: false })
+  .hdFile('photo.jpg', { out: 'photo_hd.jpg' });
+```
+
+A JPEG sent through the video policy is rejected (`MIME type not allowed`), so pass
+`--photo` or use a file extension the client recognises. Full details and the
+per-level key tables: [docs/15-images-and-videos.md](docs/15-images-and-videos.md).
+
 ## Defaults
 
 Everything below is what the CLI/library sends when you pass no flags. The values mirror
@@ -241,18 +274,44 @@ query      GET  vesdk.meitu.com/meitu_ai/query?msg_id=…
 result     response.media_info_list[0].media_data → HD mp4
 ```
 
-## Library
+## As a module
+
+CommonJS or ESM, no build step, no dependencies:
 
 ```js
-const { VesdkClient } = require('./src/api');
-const { uploadFile } = require('./src/upload');
-const { processVideo, download } = require('./src/hd');
+// require
+const { WinkHD, sign, uploadFile } = require('wink-hd');
 
-const client = new VesdkClient({ gid: '1234567890' });   // optional: token
-const up = await uploadFile('video.mp4');
-const res = await processVideo(client, up.url, { operations: [['quality', 1]] });
-await download(res.result.media_data, 'out.mp4');
+// import
+import wink, { WinkHD, sign } from 'wink-hd';
 ```
+
+High level:
+
+```js
+const hd = new WinkHD({ gid: '1234567890' });   // or { settings: true }
+
+const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
+// res: { msgId, fields, result: { media_data, media_profiles }, raw, upload, saved, bytes }
+```
+
+Lower level pieces remain available:
+
+```js
+const up  = await hd.upload('video.mp4');            // -> { url, storage, policy }
+const res = await hd.process(up.url, {               // -> { msgId, result, raw }
+  operations: [{ kind: 'quality', level: 1 }, { kind: 'denoise', level: 2 }],
+  onProgress: (p, n) => console.log(n, p.error_code),
+});
+await hd.download(res.result.media_data, 'out.mp4');
+await hd.query(res.msgId);
+
+// standalone helpers
+sign('/builtin_material/localize', ['a', 'b'], '6363893335161044992');
+```
+
+Types ship in `index.d.ts`; `WinkHD` accepts every option from `settings.json` plus
+the `VesdkClient` options. More examples in [`examples/`](examples).
 
 ## Files
 
@@ -269,7 +328,9 @@ await download(res.result.media_data, 'out.mp4');
 | `src/gid.js` | Meitu analytics (Teemo) gid token — not needed, kept for reference |
 | `cli.js` | command line interface |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
-| `docs/REVERSE-ENGINEERING.md` | full derivation, evidence and server observations |
+| `src/index.js` / `index.mjs` | module entry points (CommonJS and ESM) |
+| `index.d.ts` | type declarations |
+| `docs/` | full reverse-engineering documentation (see [docs/README.md](docs/README.md)) |
 | `docs/LIMITS.md` | duration / size / throttling limits, with measurements |
 
 ## Verification
@@ -307,6 +368,28 @@ The `online_switch` values the app uses (`cloud_service_max_duration_config`,
   the same device id; the client rotates the numeric `gid` and backs off.
 * `src/gid.js` reproduces the analytics gid protocol but the guest payload is
   rejected server-side; it is not on the path used here.
+
+## Documentation
+
+The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
+
+| | |
+|---|---|
+| [01 Overview](docs/01-overview.md) | what this does, the feature, verified vs not |
+| [02 Artifact and tooling](docs/02-artifact-and-tooling.md) | the APK, binaries, hashes, toolchain |
+| [03 Request signing](docs/03-request-signing.md) | the native signer, derived from scratch |
+| [04 Secret table](docs/04-secret-table.md) | all 108 `clientId → secret` pairs |
+| [05 API reference](docs/05-api-reference.md) | endpoints, params, responses |
+| [06 Delivery](docs/06-delivery.md) | every delivery field and how `type` is chosen |
+| [07 Upload](docs/07-upload.md) | `upload/policy` → Qiniu/OSS |
+| [08 Cloud task lifecycle](docs/08-cloud-task-lifecycle.md) | UI → task → request → result |
+| [09 Identity and guest access](docs/09-identity-and-guest.md) | `client_id`, `gid`, guest use |
+| [10 Limits](docs/LIMITS.md) | duration, size, throttling, measurements |
+| [11 Experiments](docs/11-experiments.md) | every live request and its result |
+| [12 Analytics protocol](docs/12-analytics-ugtr-protocol.md) | the gid-token framing (unused) |
+| [13 Verification](docs/13-verification.md) | how correctness was established |
+| [14 Glossary](docs/14-glossary.md) | obfuscated names decoded |
+| [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
 
 ## Disclaimer
 
