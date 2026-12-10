@@ -13,8 +13,9 @@ const PENDING = new Set([0, 29901]);
 /**
  * Sends the delivery request, retrying while the server throttles.
  *
- * Error 1999 ("当前使用人数较多") is per gid, so each retry swaps in a fresh numeric
- * id and waits with exponential backoff.
+ * Error 1999 ("too many users right now") is a capacity gate: it clears after
+ * roughly 90s, so each retry swaps in a fresh numeric id and backs off on that
+ * timescale.
  *
  * @param {object} client - VesdkClient (needs setGid).
  * @param {Record<string, string>} fields

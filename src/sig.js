@@ -3,7 +3,8 @@
 //
 // The native signer builds `path + sorted(values) + secret(clientId) + sigTime`,
 // MD5s it, then emits the hex with the two digits of every byte swapped. The swap
-// is not cosmetic: the server rejects an unswapped digest with `sig校验失败`.
+// is not cosmetic: the server rejects an unswapped digest with a signature-check
+// failure.
 
 import crypto from 'node:crypto';
 import { SIG_VERSION, secretFor } from './secrets.js';
