@@ -1,5 +1,3 @@
-'use strict';
-
 // Builds the POST /meitu_ai/delivery body, mirroring fb1 (AiRepairHelper.kt) and
 // RealCloudHandler.delivery().
 //
@@ -104,4 +102,4 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
   };
 }
 
-module.exports = { buildOperations, buildDelivery, OPERATION_TYPE, LEVEL_POLLING };
+export { buildOperations, buildDelivery, OPERATION_TYPE, LEVEL_POLLING };

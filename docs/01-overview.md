@@ -118,3 +118,10 @@ wink-hd/
 ├── tools/vesdk_sig.py        independent Python signer (cross-check)
 └── docs/                     this documentation
 ```
+
+## Module format
+
+The package is ESM: `"type": "module"`, entry `src/index.js`, with named and
+default exports. `index.mjs` is only a shim for relative imports used by the
+examples. CommonJS consumers on Node >= 22.12 can `require('wink-hd')`; on older
+Node use a dynamic `import()`.

@@ -1,5 +1,3 @@
-'use strict';
-
 // Request signer for vesdk.meitu.com. Reimplements libnativeff.so
 // (sha256 641a1ef30e6090f7f1b23bff13c445564216cc078f793870f4dc4459f317a179).
 //
@@ -7,8 +5,8 @@
 // MD5s it, then emits the hex with the two digits of every byte swapped. The swap
 // is not cosmetic: the server rejects an unswapped digest with `sig校验失败`.
 
-const crypto = require('crypto');
-const { SIG_VERSION, secretFor } = require('./secrets');
+import crypto from 'node:crypto';
+import { SIG_VERSION, secretFor } from './secrets.js';
 
 function md5NibbleSwapHex(buf) {
   const d = crypto.createHash('md5').update(buf).digest();
@@ -67,4 +65,4 @@ function signedParams(urlPath, params, clientId, opts = {}) {
   return params.concat([['sig', sig], ['sigTime', sigTime], ['sigVersion', sigVersion]]);
 }
 
-module.exports = { sign, signedParams, pathOf, md5NibbleSwapHex };
+export { sign, signedParams, pathOf, md5NibbleSwapHex };

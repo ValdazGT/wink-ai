@@ -1,5 +1,3 @@
-'use strict';
-
 // Progress reporting for a cloud task.
 //
 // The server exposes enough to build a real ETA: the delivery response gives
@@ -12,7 +10,7 @@
 // timings. When the estimate is 0 (fast tasks, some engines) the caller falls
 // back to elapsed time plus those flags.
 
-const { sleep } = require('./hd');
+import { sleep } from './hd.js';
 
 const STAGES = [
   ['run_hd_success', 'hd'],
@@ -119,4 +117,4 @@ async function watch(client, msgId, opts = {}) {
   throw new Error('timeout waiting for result');
 }
 
-module.exports = { watch, snapshot, formatLine, STAGES };
+export { watch, snapshot, formatLine, STAGES };

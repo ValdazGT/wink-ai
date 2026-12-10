@@ -128,8 +128,13 @@ export interface ProgressSnapshot {
 }
 
 export function watch(client: any, msgId: string, opts?: WinkOptions & { predictElapsed?: number }): Promise<ProcessResult>;
+export function snapshot(response: any, predictElapsed?: number): ProgressSnapshot;
+export function formatLine(snap: ProgressSnapshot, n: number): string;
 export function progressSnapshot(response: any, predictElapsed?: number): ProgressSnapshot;
 export function formatProgress(snap: ProgressSnapshot, n: number): string;
+export const STAGES: Array<[string, string]>;
+export function deliverWithRetry(client: any, fields: Record<string, string>, opts?: WinkOptions): Promise<any>;
+export function sleep(ms: number): Promise<void>;
 
 export function create(opts?: WinkOptions): WinkHD;
 
@@ -137,6 +142,7 @@ export function sign(path: string, values: string[], clientId: string, tsMs?: nu
 export function signedParams(urlPath: string, params: Array<[string, string]>, clientId: string,
   opts?: { token?: string; tsMs?: number }): Array<[string, string]>;
 export function pathOf(urlPath: string): string;
+export function md5NibbleSwapHex(input: string): string;
 export function secretFor(clientId: string): string;
 export const SECRETS: Record<string, string>;
 export const SIG_VERSION: string;
@@ -163,6 +169,8 @@ export function validateSettings(settings: any): string[];
 export function parseJsonc(src: string): any;
 export function stripComments(src: string): string;
 
+export const LEVEL_POLLING: Map<string, number | null>;
+export const OPERATION_TYPE: Record<string, number>;
 export const VesdkClient: any;
 export const DEFAULT_BASE: string;
 export const SIGN_ID: string;
@@ -176,3 +184,6 @@ export const OPERATION_KINDS: OperationKind[];
 export const SCENARIOS: Scenario[];
 export const UPLOAD_TYPES: UploadType[];
 export const UPLOAD_PROVIDERS: UploadProvider[];
+
+declare const _default: Record<string, any>;
+export default _default;

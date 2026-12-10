@@ -1,10 +1,8 @@
-'use strict';
-
 // Delivery -> poll -> result. Works without an account: a numeric `gid` satisfies
 // the server's device gate, and the result arrives as a media URL.
 
-const fs = require('fs');
-const { buildDelivery } = require('./delivery');
+import fs from 'node:fs';
+import { buildDelivery } from './delivery.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,4 +99,4 @@ async function download(url, outPath) {
   return buf.length;
 }
 
-module.exports = { processVideo, download, randomGid, deliverWithRetry, sleep };
+export { processVideo, download, randomGid, deliverWithRetry, sleep };

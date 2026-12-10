@@ -1,5 +1,3 @@
-'use strict';
-
 // Meitu analytics ("Teemo"/UGTR) device-token client.
 //
 // Not on the request path: the vesdk server accepts any numeric `gid`, so this is
@@ -8,7 +6,7 @@
 // The request body is AES-CBC inside an RSA-encrypted frame; see
 // docs/12-analytics-ugtr-protocol.md.
 
-const crypto = require('crypto');
+import crypto from 'node:crypto';
 
 const APP_KEY_HEX = '844506C7C008CF1B';
 const RSA_KEY_B64 = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCIG21isWaUasAwETI38MyRC6mSW4iibBzBD08Pco3Kz/4f+bP39zLT7NACtVtQ3C1L20g99r2OStlcPrzWs76GnjR6ypsMNh8SxWI4w72IEuyF4yoaQKHYNmiQDApM8IlkPIdEN8NptVLNkKk5XyVj/cP/KCzRy0Ig4qbak5VFgQIDAQAB';
@@ -149,4 +147,4 @@ async function fetchGidToken(opts = {}) {
   return results;
 }
 
-module.exports = { buildRequest, parseResponse, deviceInfoJson, fetchGidToken, ET_VERSION, APP_KEY_HEX };
+export { buildRequest, parseResponse, deviceInfoJson, fetchGidToken, ET_VERSION, APP_KEY_HEX };

@@ -1,9 +1,7 @@
-'use strict';
-
 // HTTP client for vesdk.meitu.com. The protocol itself needs no account: the
 // server gates cloud tasks on a numeric `gid`, not on a login.
 
-const { signedParams } = require('./sig');
+import { signedParams } from './sig.js';
 
 const DEFAULT_BASE = 'https://vesdk.meitu.com';
 const SIGN_ID = '6363893335161044992';  // app clientId the vesdk retrofit signs with
@@ -110,4 +108,4 @@ class VesdkClient {
   }
 }
 
-module.exports = { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID };
+export { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID };

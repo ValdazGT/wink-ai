@@ -1,23 +1,25 @@
-'use strict';
-
 // Public module surface. Consumers import from here rather than from src/.
 //
-//   const { WinkHD, sign, uploadFile } = require('wink-hd');
-//   import { WinkHD } from 'wink-hd';
+//   import { WinkHD, sign, uploadFile } from 'wink-hd';
+//
+// The package is ESM-only. CommonJS callers on Node >= 22.12 can still use
+// require('wink-hd'), which loads this file through require(esm).
 
-const { WinkHD } = require('./winkhd');
-const { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID } = require('./api');
-const { sign, signedParams, pathOf, md5NibbleSwapHex } = require('./sig');
-const { secretFor, SECRETS, SIG_VERSION } = require('./secrets');
-const { buildDelivery, buildOperations, OPERATION_TYPE, LEVEL_POLLING } = require('./delivery');
-const upload = require('./upload');
-const { processVideo, download, randomGid, deliverWithRetry } = require('./hd');
-const settings = require('./settings');
-const progress = require('./progress');
+import { WinkHD } from './winkhd.js';
+import { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID } from './api.js';
+import { sign, signedParams, pathOf, md5NibbleSwapHex } from './sig.js';
+import { secretFor, SECRETS, SIG_VERSION } from './secrets.js';
+import { buildDelivery, buildOperations, OPERATION_TYPE, LEVEL_POLLING } from './delivery.js';
+import { processVideo, download, randomGid, deliverWithRetry, sleep } from './hd.js';
+import * as upload from './upload.js';
+import * as settings from './settings.js';
+import * as progress from './progress.js';
 
-module.exports = {
+const create = (opts) => new WinkHD(opts);
+
+export {
   WinkHD,
-  create: (opts) => new WinkHD(opts),
+  create,
 
   VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID,
 
@@ -26,33 +28,50 @@ module.exports = {
 
   buildDelivery, buildOperations, OPERATION_TYPE, LEVEL_POLLING,
 
-  requestPolicy: upload.requestPolicy,
-  uploadBuffer: upload.uploadBuffer,
-  uploadFile: upload.uploadFile,
-  defaultUploadType: upload.defaultUploadType,
-  defaultSuffix: upload.defaultSuffix,
-  guessMime: upload.guessMime,
-  isPhotoFile: upload.isPhotoFile,
-  isVideoFile: upload.isVideoFile,
-  VIDEO_TYPE: upload.VIDEO_TYPE,
-  PHOTO_TYPE: upload.PHOTO_TYPE,
-  MODULE: upload.MODULE,
-  UPLOAD_SIGN_ID: upload.UPLOAD_SIGN_ID,
+  processVideo, download, randomGid, deliverWithRetry, sleep,
+};
 
-  processVideo, download, randomGid, deliverWithRetry,
-  watch: progress.watch,
-  progressSnapshot: progress.snapshot,
-  formatProgress: progress.formatLine,
+export {
+  requestPolicy, uploadBuffer, uploadFile,
+  defaultUploadType, defaultSuffix, guessMime, isPhotoFile, isVideoFile,
+  VIDEO_TYPE, PHOTO_TYPE, MODULE, UPLOAD_SIGN_ID,
+} from './upload.js';
 
-  loadSettings: settings.loadSettings,
-  toOpts: settings.toOpts,
-  validateSettings: settings.validate,
-  parseJsonc: settings.parseJsonc,
-  stripComments: settings.stripComments,
-  DEFAULT_SETTINGS_PATH: settings.DEFAULT_PATH,
-  OPERATION_KINDS: settings.OPERATION_KINDS,
-  LEVEL_RANGE: settings.LEVEL_RANGE,
-  SCENARIOS: settings.SCENARIOS,
-  UPLOAD_TYPES: settings.UPLOAD_TYPES,
+// snapshot/formatLine are the canonical names; the longer aliases are kept so
+// existing callers of the old CommonJS surface keep working.
+export {
+  watch, snapshot, formatLine, STAGES,
+  snapshot as progressSnapshot,
+  formatLine as formatProgress,
+} from './progress.js';
+
+export {
+  loadSettings, toOpts, parseJsonc, stripComments,
+  validate as validateSettings,
+  DEFAULT_PATH as DEFAULT_SETTINGS_PATH,
+  OPERATION_KINDS, LEVEL_RANGE, SCENARIOS, UPLOAD_TYPES, UPLOAD_PROVIDERS,
+} from './settings.js';
+
+export default {
+  WinkHD, create,
+  VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID,
+  sign, signedParams, pathOf, md5NibbleSwapHex,
+  secretFor, SECRETS, SIG_VERSION,
+  buildDelivery, buildOperations, OPERATION_TYPE, LEVEL_POLLING,
+  requestPolicy: upload.requestPolicy, uploadBuffer: upload.uploadBuffer,
+  uploadFile: upload.uploadFile, defaultUploadType: upload.defaultUploadType,
+  defaultSuffix: upload.defaultSuffix, guessMime: upload.guessMime,
+  isPhotoFile: upload.isPhotoFile, isVideoFile: upload.isVideoFile,
+  VIDEO_TYPE: upload.VIDEO_TYPE, PHOTO_TYPE: upload.PHOTO_TYPE,
+  MODULE: upload.MODULE, UPLOAD_SIGN_ID: upload.UPLOAD_SIGN_ID,
+  processVideo, download, randomGid, deliverWithRetry, sleep,
+  watch: progress.watch, snapshot: progress.snapshot, formatLine: progress.formatLine,
+  STAGES: progress.STAGES,
+  progressSnapshot: progress.snapshot, formatProgress: progress.formatLine,
+  loadSettings: settings.loadSettings, toOpts: settings.toOpts,
+  validateSettings: settings.validate, parseJsonc: settings.parseJsonc,
+  stripComments: settings.stripComments, DEFAULT_SETTINGS_PATH: settings.DEFAULT_PATH,
+  OPERATION_KINDS: settings.OPERATION_KINDS, LEVEL_RANGE: settings.LEVEL_RANGE,
+  SCENARIOS: settings.SCENARIOS, UPLOAD_TYPES: settings.UPLOAD_TYPES,
   UPLOAD_PROVIDERS: settings.UPLOAD_PROVIDERS,
 };

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-'use strict';
 
-const { VesdkClient } = require('./src/api');
-const { buildDelivery } = require('./src/delivery');
-const { sign } = require('./src/sig');
-const { processVideo, download } = require('./src/hd');
-const { watch, formatLine, snapshot } = require('./src/progress');
-const { uploadFile, defaultUploadType } = require('./src/upload');
-const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
-const settingsLib = require('./src/settings');
+import { VesdkClient } from './src/api.js';
+import { buildDelivery } from './src/delivery.js';
+import { sign } from './src/sig.js';
+import { processVideo, download } from './src/hd.js';
+import { watch, formatLine, snapshot } from './src/progress.js';
+import { uploadFile, defaultUploadType } from './src/upload.js';
+import * as settingsLib from './src/settings.js';
+
 const { loadSettings, toOpts, validate } = settingsLib;
+const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
 
 function usage() {
   console.log(`wink-hd — vesdk.meitu.com client (HD / AI repair)

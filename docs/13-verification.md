@@ -78,7 +78,9 @@ account token.
 
 ## Regression checks after refactors
 
-The public behaviour is re-checked after any change:
+The public behaviour is re-checked after any change. The package is ESM
+(`"type": "module"`); the `require()` lines below only work on Node >= 22.12, where
+`require(esm)` is stable.
 
 ```bash
 for f in cli.js src/*.js index.mjs examples/*.mjs; do node --check "$f"; done

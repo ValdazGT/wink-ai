@@ -1,5 +1,3 @@
-'use strict';
-
 // Signing clientId -> secret, as the native loader builds it from .rodata at load
 // time. The table is keyed by a hash of the id, so this is the only place the
 // plaintext mapping is available.
@@ -121,4 +119,4 @@ function secretFor(clientId) {
   return Object.prototype.hasOwnProperty.call(SECRETS, String(clientId)) ? SECRETS[String(clientId)] : '';
 }
 
-module.exports = { SECRETS, SIG_VERSION, secretFor };
+export { SECRETS, SIG_VERSION, secretFor };

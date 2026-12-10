@@ -1,12 +1,10 @@
-'use strict';
-
 // Loads settings.json, which is JSONC so the options can be documented inline.
 // Comments are stripped outside of strings before parsing.
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const DEFAULT_PATH = path.join(__dirname, '..', 'settings.json');
+const DEFAULT_PATH = fileURLToPath(new URL('../settings.json', import.meta.url));
 
 // Strips // and /* */ comments without touching string contents.
 function stripComments(src) {
@@ -144,7 +142,7 @@ function toOpts(settings) {
   return opts;
 }
 
-module.exports = {
+export {
   DEFAULT_PATH, loadSettings, parseJsonc, stripComments, validate, toOpts,
   OPERATION_KINDS, LEVEL_RANGE, SCENARIOS, UPLOAD_TYPES, UPLOAD_PROVIDERS,
 };

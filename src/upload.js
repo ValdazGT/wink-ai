@@ -1,5 +1,3 @@
-'use strict';
-
 // Uploads media through Meitu's own storage. The cloud worker fetches source_url
 // itself, so a third-party host fails with error 21202 (403 or unreachable); the
 // app solves this with the Puff "upload/policy" flow replayed here.
@@ -7,8 +5,9 @@
 // The policy request is signed with its own clientId (6184556760494309377), not
 // the one used for vesdk API calls.
 
-const crypto = require('crypto');
-const { sign } = require('./sig');
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { sign } from './sig.js';
 
 const STRATEGY_HOSTS = [
   'https://strategy.app.meitudata.com/',
@@ -192,11 +191,10 @@ async function uploadBuffer(data, opts = {}) {
  * @returns {Promise<{url: string, storage: string, policy: object, response: any}>}
  */
 async function uploadFile(path, opts = {}) {
-  const fs = require('fs');
   return uploadBuffer(fs.readFileSync(path), opts);
 }
 
-module.exports = {
+export {
   requestPolicy, uploadBuffer, uploadFile,
   VIDEO_TYPE, PHOTO_TYPE, MODULE, UPLOAD_SIGN_ID,
   defaultUploadType, defaultSuffix, guessMime, isPhotoFile, isVideoFile,

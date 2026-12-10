@@ -1,22 +1,20 @@
-'use strict';
-
 // High level facade.
 //
-//   const { WinkHD } = require('wink-hd');
+//   import { WinkHD } from 'wink-hd';
 //   const hd = new WinkHD({ gid: '1234567890' });
 //   const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 //
 // Lower level pieces are exposed as methods: upload, process, delivery, query,
 // download, sign.
 
-const { VesdkClient } = require('./api');
-const { buildDelivery, buildOperations } = require('./delivery');
-const { uploadFile, uploadBuffer, requestPolicy } = require('./upload');
-const { processVideo, download, randomGid, deliverWithRetry } = require('./hd');
-const { sign, signedParams, pathOf } = require('./sig');
-const { secretFor, SECRETS, SIG_VERSION } = require('./secrets');
-const settingsLib = require('./settings');
-const progress = require('./progress');
+import { VesdkClient } from './api.js';
+import { buildDelivery, buildOperations } from './delivery.js';
+import { uploadFile, uploadBuffer, requestPolicy, defaultUploadType } from './upload.js';
+import { processVideo, download, randomGid, deliverWithRetry } from './hd.js';
+import { sign, signedParams, pathOf } from './sig.js';
+import { secretFor, SECRETS, SIG_VERSION } from './secrets.js';
+import * as settingsLib from './settings.js';
+import * as progress from './progress.js';
 
 class WinkHD {
   /**
@@ -134,8 +132,7 @@ class WinkHD {
 
   _uploadOpts(file, overrides = {}) {
     const o = this.opts;
-    const upload = require('./upload');
-    const want = upload.defaultUploadType(file, o.video);
+    const want = defaultUploadType(file, o.video);
     const kind = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
     const type = (o.uploadType && kind(o.uploadType) === kind(want)) ? o.uploadType : want;
     return Object.assign({
@@ -166,4 +163,4 @@ function unwrap(r) {
   return Object.assign({}, r, { json });
 }
 
-module.exports = { WinkHD };
+export { WinkHD };

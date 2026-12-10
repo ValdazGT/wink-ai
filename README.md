@@ -282,14 +282,11 @@ result     response.media_info_list[0].media_data → HD mp4
 
 ## As a module
 
-CommonJS or ESM, no build step, no dependencies:
+ESM, no build step, no dependencies. CommonJS callers on Node >= 22.12 can still
+`require('wink-hd')`, which loads the ESM entry through `require(esm)`:
 
 ```js
-// require
-const { WinkHD, sign, uploadFile } = require('wink-hd');
-
-// import
-import wink, { WinkHD, sign } from 'wink-hd';
+import wink, { WinkHD, sign, uploadFile } from 'wink-hd';
 ```
 
 High level:
@@ -334,7 +331,8 @@ the `VesdkClient` options. More examples in [`examples/`](examples).
 | `src/gid.js` | Meitu analytics (Teemo) gid token — not needed, kept for reference |
 | `cli.js` | command line interface |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
-| `src/index.js` / `index.mjs` | module entry points (CommonJS and ESM) |
+| `src/index.js` | module entry point (ESM, named + default exports) |
+| `index.mjs` | relative-import shim kept for the examples |
 | `index.d.ts` | type declarations |
 | `docs/` | full reverse-engineering documentation (see [docs/README.md](docs/README.md)) |
 | `docs/LIMITS.md` | duration / size / throttling limits, with measurements |
