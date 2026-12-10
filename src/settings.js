@@ -1,0 +1,153 @@
+'use strict';
+
+// settings.json loader.
+//
+// The file is JSONC on purpose (comments are allowed so the option list can be
+// documented in place). This module strips // and /* */ comments outside of
+// strings, then JSON.parse()s the result.
+
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULT_PATH = path.join(__dirname, '..', 'settings.json');
+
+/** Strip // line comments and /* block comments, keeping string contents intact. */
+function stripComments(src) {
+  let out = '';
+  let i = 0;
+  let inStr = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+  while (i < src.length) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (inLineComment) {
+      if (c === '\n') { inLineComment = false; out += c; }
+      i++;
+      continue;
+    }
+    if (inBlockComment) {
+      if (c === '*' && n === '/') { inBlockComment = false; i += 2; continue; }
+      i++;
+      continue;
+    }
+    if (inStr) {
+      out += c;
+      if (c === '\\') { out += n || ''; i += 2; continue; }
+      if (c === '"') inStr = false;
+      i++;
+      continue;
+    }
+    if (c === '"') { inStr = true; out += c; i++; continue; }
+    if (c === '/' && n === '/') { inLineComment = true; i += 2; continue; }
+    if (c === '/' && n === '*') { inBlockComment = true; i += 2; continue; }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
+function parseJsonc(src) {
+  // tolerate a trailing comma before } or ]
+  return JSON.parse(stripComments(src).replace(/,(\s*[}\]])/g, '$1'));
+}
+
+function loadSettings(file) {
+  const p = file || DEFAULT_PATH;
+  if (!fs.existsSync(p)) return { settings: {}, path: p, found: false };
+  const raw = fs.readFileSync(p, 'utf8');
+  return { settings: parseJsonc(raw), path: p, found: true };
+}
+
+// ---- option vocabulary (kept in sync with settings.json) -------------------
+
+const OPERATION_KINDS = ['quality', 'super', 'denoise', 'color', 'night', 'frames', 'shake'];
+const LEVEL_RANGE = {
+  quality: [1, 4], super: [1, 3], denoise: [1, 3],
+  color: [1, 1], night: [1, 2], frames: [1, 1], shake: [1, 3],
+};
+const SCENARIOS = ['ai_repair', 'pro', 'quality_hd'];
+const UPLOAD_TYPES = ['vesdk-wink-video', 'vesdk-wink-photo', 'vesdk-video', 'vesdk-photo'];
+const UPLOAD_PROVIDERS = ['qiniu', 'oss'];
+
+function validate(settings) {
+  const errors = [];
+  if (settings.scenario != null && !SCENARIOS.includes(settings.scenario)) {
+    errors.push(`scenario must be one of ${SCENARIOS.join(' | ')}`);
+  }
+  if (settings.operations != null) {
+    if (!Array.isArray(settings.operations)) errors.push('operations must be an array');
+    else {
+      for (const op of settings.operations) {
+        const kind = op && op.kind;
+        if (!OPERATION_KINDS.includes(kind)) {
+          errors.push(`operations[].kind must be one of ${OPERATION_KINDS.join(' | ')} (got ${JSON.stringify(kind)})`);
+          continue;
+        }
+        const [lo, hi] = LEVEL_RANGE[kind];
+        const lvl = op.level == null ? 1 : Number(op.level);
+        if (!Number.isInteger(lvl) || lvl < lo || lvl > hi) {
+          errors.push(`operations[].level for "${kind}" must be ${lo}..${hi} (got ${JSON.stringify(op.level)})`);
+        }
+      }
+    }
+  }
+  if (settings.video != null && typeof settings.video !== 'boolean') errors.push('video must be true or false');
+  if (settings.open_degree != null && (!Number.isInteger(settings.open_degree) || settings.open_degree < 0 || settings.open_degree > 100)) {
+    errors.push('open_degree must be null or 0..100');
+  }
+  if (settings.upload) {
+    if (settings.upload.type != null && !UPLOAD_TYPES.includes(settings.upload.type)) {
+      errors.push(`upload.type must be one of ${UPLOAD_TYPES.join(' | ')}`);
+    }
+    if (settings.upload.provider != null && !UPLOAD_PROVIDERS.includes(settings.upload.provider)) {
+      errors.push(`upload.provider must be one of ${UPLOAD_PROVIDERS.join(' | ')}`);
+    }
+  }
+  for (const k of ['poll_ms', 'timeout_ms', 'retries', 'j420_trans']) {
+    if (settings[k] != null && !Number.isInteger(Number(settings[k]))) errors.push(`${k} must be an integer`);
+  }
+  if (settings.gid != null && !/^\d+$/.test(String(settings.gid))) {
+    errors.push(`gid must be a numeric string (got ${JSON.stringify(settings.gid)}) — the server rejects non-numeric ids`);
+  }
+  return errors;
+}
+
+/** settings.json -> the `opts` object the client/CLI already understands. */
+function toOpts(settings) {
+  const s = settings || {};
+  const up = s.upload || {};
+  const opts = {};
+  if (s.scenario != null) opts.scenario = s.scenario;
+  if (s.video != null) opts.video = s.video;
+  if (Array.isArray(s.operations)) opts.operations = s.operations.map((o) => [o.kind, Number(o.level == null ? 1 : o.level)]);
+  if (s.open_degree != null) opts.openDegree = Number(s.open_degree);
+  if (s.type != null) opts.type = String(s.type);
+  if (s.media_info != null) opts.mediaInfo = s.media_info;
+  if (s.j420_trans != null) opts.j420Trans = String(s.j420_trans);
+  if (s.client_id != null) opts.clientId = String(s.client_id);
+  if (s.sign_id != null) opts.signId = String(s.sign_id);
+  if (s.token != null) opts.token = s.token;
+  if (s.gid != null) opts.gid = String(s.gid);
+  if (s.gid_auto_rotate != null) opts.rotateGid = s.gid_auto_rotate !== false;
+  if (s.poll_ms != null) opts.pollMs = Number(s.poll_ms);
+  if (s.timeout_ms != null) opts.timeoutMs = Number(s.timeout_ms);
+  if (s.retries != null) opts.retries = Number(s.retries);
+  if (up.type != null) opts.uploadType = up.type;
+  if (up.provider != null) opts.uploadProvider = up.provider;
+  if (up.app_version != null) opts.appVersion = up.app_version;
+  if (up.filename) opts.uploadFilename = up.filename;
+  if (up.mime) opts.uploadMime = up.mime;
+  if (s.input && s.input.path) opts.inputPath = s.input.path;
+  if (s.input && s.input.url) opts.inputUrl = s.input.url;
+  if (s.output) {
+    if (s.output.download != null) opts.download = s.output.download !== false;
+    if (s.output.file) opts.out = s.output.file;
+  }
+  return opts;
+}
+
+module.exports = {
+  DEFAULT_PATH, loadSettings, parseJsonc, stripComments, validate, toOpts,
+  OPERATION_KINDS, LEVEL_RANGE, SCENARIOS, UPLOAD_TYPES, UPLOAD_PROVIDERS,
+};

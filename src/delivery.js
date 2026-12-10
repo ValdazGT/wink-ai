@@ -81,7 +81,7 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
       media_info: opts.mediaInfo || '{}',
       quality_ai_params,
       ext_params,
-      j420_trans: '0',
+      j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
   }
   if (scenario === 'pro') {
@@ -91,7 +91,7 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
       source_url: sourceUrl,
       media_info: opts.mediaInfo || '{}',
       ext_params,
-      j420_trans: '0',
+      j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
   }
   // quality_hd: level 1 ("HD/dasar") -> polling type 1 -> CloudType VIDEO_REPAIR

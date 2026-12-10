@@ -6,131 +6,243 @@ const { buildDelivery } = require('./src/delivery');
 const { sign } = require('./src/sig');
 const { processVideo, download } = require('./src/hd');
 const { uploadFile } = require('./src/upload');
+const settingsLib = require('./src/settings');
+const { loadSettings, toOpts, validate } = settingsLib;
 
 function usage() {
   console.log(`wink-hd — vesdk.meitu.com client (HD / AI repair)
 
 usage:
-  node cli.js sign <path> [value...]      print sig/sigTime/sigVersion
+  node cli.js hd-file [path]              upload the file via Wink's own storage,
+                                          then run HD (no account needed)
+  node cli.js hd [url]                    HD from an already-uploaded URL
+  node cli.js upload [path]               upload only, print the storage URL
   node cli.js quality_init                GET /meitu_ai/quality_init
   node cli.js func_list                   GET /subscribe/func_list
-  node cli.js hd <url>                    HD video from a public URL
-  node cli.js hd-file <path>              upload the file via Wink's own storage,
-                                          then run HD (no account needed)
-  node cli.js upload <path>               upload only, print the storage URL
-  node cli.js delivery <scenario> <url>   POST /meitu_ai/delivery
-                                          scenario: ai_repair | pro | quality_hd
+  node cli.js online_switch               GET /common/online_switch
+  node cli.js delivery <scenario> [url]   POST /meitu_ai/delivery
   node cli.js query <msg_id>              GET /meitu_ai/query
+  node cli.js sign <path> [value...]      print sig/sigTime/sigVersion
+  node cli.js settings                    print the resolved settings
+
+defaults come from settings.json (JSONC, see the comments in that file).
+every option can be overridden on the command line.
 
 options:
-  --gid <numeric>       device id; auto-rotated on throttling (default 1234567890)
+  --settings <file>     settings file (default: ./settings.json)
+  --dry-run             print what would be sent, no network calls
+  --gid <numeric>       device id (default 1234567890); auto-rotated on throttling
+  --token <token>       account Access-Token (optional; signed too)
   --ops <list>          operations, e.g. --ops quality:1,denoise:1,super:2
-                        default: quality:1  (app's "HD/dasar", quality_ai_params {"1":{}})
-  --level <n>           quality level 1..4 -> polling 1/11/13/54 (default 1)
-  --open-degree <n>     only applied to quality level 3 (人像增强)
-  --photo               use the photo pipeline (type 23) instead of video (22)
-  --token <access-token>  account token (optional; signed too)
-  --scenario <s>        ai_repair | pro | quality_hd (default ai_repair)
-  --out <file>          download result to a file
-  --poll-ms <n> / --timeout-ms <n> / --retries <n>
-  --sign-id <clientId>  signing clientId (default 6363893335161044992)
-  --client-id <id>      request client_id (default 1189857476)
-  --json                raw JSON only
+  --level <n>           quality level 1..4 -> polling 1/11/13/54
+  --open-degree <n>     only applied to quality level 3
+  --photo               photo pipeline (type 23) instead of video (22)
+  --scenario <s>        ai_repair | pro | quality_hd
+  --type <n>            force the wire type
+  --upload-type <t>     vesdk-wink-video | vesdk-wink-photo | vesdk-video | vesdk-photo
+  --provider <p>        qiniu | oss
+  --media-info <json>   media_info field (default {})
+  --j420 <0|1>          j420_trans field
+  --out <file>          download the result to <file> ("" disables)
+  --poll-ms <n> --timeout-ms <n> --retries <n>
+  --sign-id <id> --client-id <id>
+  --json                machine-readable output
 `);
 }
 
-async function main() {
-  const argv = process.argv.slice(2);
-  const opts = { json: false };
+function parseArgs(argv) {
+  const cli = {};
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--gid') opts.gid = argv[++i];
-    else if (a === '--token') opts.token = argv[++i];
-    else if (a === '--level') opts.level = parseInt(argv[++i], 10);
-    else if (a === '--open-degree') opts.openDegree = parseInt(argv[++i], 10);
-    else if (a === '--scenario') opts.scenario = argv[++i];
-    else if (a === '--out') opts.out = argv[++i];
-    else if (a === '--poll-ms') opts.pollMs = parseInt(argv[++i], 10);
-    else if (a === '--timeout-ms') opts.timeoutMs = parseInt(argv[++i], 10);
-    else if (a === '--sign-id') opts.signId = argv[++i];
-    else if (a === '--ops') opts.operations = argv[++i].split(',').map((s) => {
+    const val = () => argv[++i];
+    if (a === '--settings') cli.settingsPath = val();
+    else if (a === '--gid') cli.gid = val();
+    else if (a === '--token') cli.token = val();
+    else if (a === '--level') cli.level = parseInt(val(), 10);
+    else if (a === '--open-degree') cli.openDegree = parseInt(val(), 10);
+    else if (a === '--scenario') cli.scenario = val();
+    else if (a === '--type') cli.type = val();
+    else if (a === '--ops') cli.operations = val().split(',').map((s) => {
       const [k, l] = s.split(':');
       return [k.trim(), parseInt(l || '1', 10)];
     });
-    else if (a === '--photo') opts.video = false;
-    else if (a === '--client-id') opts.clientId = argv[++i];
-    else if (a === '--json') opts.json = true;
+    else if (a === '--photo') cli.video = false;
+    else if (a === '--video') cli.video = true;
+    else if (a === '--upload-type') cli.uploadType = val();
+    else if (a === '--provider') cli.uploadProvider = val();
+    else if (a === '--media-info') cli.mediaInfo = val();
+    else if (a === '--j420') cli.j420Trans = val();
+    else if (a === '--out') { cli.out = val(); if (cli.out === '') { cli.download = false; cli.out = null; } }
+    else if (a === '--poll-ms') cli.pollMs = parseInt(val(), 10);
+    else if (a === '--timeout-ms') cli.timeoutMs = parseInt(val(), 10);
+    else if (a === '--retries') cli.retries = parseInt(val(), 10);
+    else if (a === '--sign-id') cli.signId = val();
+    else if (a === '--client-id') cli.clientId = val();
+    else if (a === '--json') cli.json = true;
+    else if (a === '--dry-run') cli.dryRun = true;
+    else if (a === '-h' || a === '--help') cli.help = true;
     else pos.push(a);
   }
+  return { cli, pos };
+}
+
+function buildOpts(cli) {
+  const loaded = loadSettings(cli.settingsPath);
+  const settings = loaded.settings || {};
+  const errors = validate(settings);
+  if (errors.length) {
+    console.error(`settings error (${loaded.path}):`);
+    for (const e of errors) console.error('  - ' + e);
+    process.exit(2);
+  }
+  // --level is a shorthand for "quality at this level"; it wins over
+  // settings.json's operations list.
+  if (cli.level != null && !cli.operations) cli.operations = [['quality', cli.level]];
+  return { opts: Object.assign({}, toOpts(settings), cli), settingsPath: loaded.path, settings };
+}
+
+function clientOf(opts) {
+  return new VesdkClient({
+    gid: opts.gid, token: opts.token, signId: opts.signId, clientId: opts.clientId,
+  });
+}
+
+function uploadOptsOf(opts, file) {
+  return {
+    type: opts.uploadType,
+    provider: opts.uploadProvider,
+    appVersion: opts.appVersion,
+    useOss: opts.uploadProvider === 'oss',
+    filename: opts.uploadFilename || (file ? file.split('/').pop() : undefined),
+    mime: opts.uploadMime || undefined,
+  };
+}
+
+function deliveryOptsOf(opts) {
+  return {
+    scenario: opts.scenario || 'ai_repair',
+    video: opts.video,
+    operations: opts.operations,
+    level: opts.level,
+    openDegree: opts.openDegree,
+    type: opts.type,
+    mediaInfo: opts.mediaInfo,
+    j420Trans: opts.j420Trans,
+  };
+}
+
+async function main() {
+  const { cli, pos } = parseArgs(process.argv.slice(2));
   const cmd = pos[0];
-  if (!cmd) { usage(); process.exit(1); }
+  if (!cmd || cli.help) { usage(); process.exit(cmd ? 0 : 1); }
+
+  const { opts, settingsPath } = buildOpts(cli);
+  const client = clientOf(opts);
 
   if (cmd === 'sign') {
-    const path = pos[1];
-    if (!path) { usage(); process.exit(1); }
-    console.log(JSON.stringify(sign(path, pos.slice(2), opts.signId || '6363893335161044992'), null, 2));
+    if (!pos[1]) { usage(); process.exit(1); }
+    console.log(JSON.stringify(sign(pos[1], pos.slice(2), opts.signId || '6363893335161044992'), null, 2));
     return;
   }
 
-  const client = new VesdkClient(opts);
-  let r;
-  if (cmd === 'quality_init') r = await client.qualityInit();
-  else if (cmd === 'func_list') r = await client.funcList();
-  else if (cmd === 'query') r = await client.query(pos[1]);
-  else if (cmd === 'upload') {
-    const path = pos[1];
-    if (!path) { usage(); process.exit(1); }
-    const r = await uploadFile(path, { type: opts.type || undefined, filename: path.split('/').pop() });
+  if (cmd === 'settings') {
+    console.log('settings file: ' + settingsPath);
+    console.log(JSON.stringify(opts, null, 2));
+    return;
+  }
+
+  if (cmd === 'quality_init') { const r = await client.qualityInit(); return print(r, opts); }
+  if (cmd === 'func_list') { const r = await client.funcList(); return print(r, opts); }
+  if (cmd === 'online_switch') { const r = await client.onlineSwitch(); return print(r, opts); }
+  if (cmd === 'query') {
+    if (!pos[1]) { usage(); process.exit(1); }
+    const r = await client.query(pos[1]);
+    return print(r, opts);
+  }
+
+  if (cmd === 'upload') {
+    const file = pos[1] || opts.inputPath;
+    if (!file) { console.error('no input file (positional arg or settings.input.path)'); process.exit(1); }
+    if (opts.dryRun) return dryRun(opts, settingsPath, { action: 'upload', file });
+    const r = await uploadFile(file, uploadOptsOf(opts, file));
     console.log(r.url);
     return;
-  } else if (cmd === 'hd-file') {
-    const path = pos[1];
-    if (!path) { usage(); process.exit(1); }
-    const up = await uploadFile(path, { filename: path.split('/').pop() });
-    if (!opts.json) console.log('uploaded   : ' + up.url);
-    const res = await processVideo(client, up.url, opts);
+  }
+
+  if (cmd === 'delivery') {
+    const scenario = pos[1] || opts.scenario || 'ai_repair';
+    const url = pos[2] || opts.inputUrl;
+    if (!url) { console.error('no source url'); process.exit(1); }
+    const fields = buildDelivery(scenario, url, deliveryOptsOf(opts));
+    if (opts.dryRun) return dryRun(opts, settingsPath, { action: 'delivery', fields });
+    const r = await client.delivery(fields);
+    if (!opts.json) console.error('body: ' + JSON.stringify(fields));
+    return print(r, opts);
+  }
+
+  if (cmd === 'hd' || cmd === 'hd-file') {
+    // hd      <url>          -> pos[1] is the source url
+    // hd-file <path> [url]   -> pos[1] is the file, pos[2] an optional url
+    const file = cmd === 'hd-file' ? (pos[1] || opts.inputPath) : null;
+    const url = (cmd === 'hd' ? pos[1] : pos[2]) || opts.inputUrl;
+    const dOpts = deliveryOptsOf(opts);
+    if (opts.dryRun) {
+      return dryRun(opts, settingsPath, {
+        action: cmd, file: cmd === 'hd-file' ? file : null, url: cmd === 'hd' ? url : null,
+        fields: buildDelivery(dOpts.scenario || 'ai_repair', url || '<uploaded-url>', dOpts),
+      });
+    }
+    let sourceUrl = url;
+    if (cmd === 'hd-file') {
+      if (!file) { console.error('no input file'); process.exit(1); }
+      const up = await uploadFile(file, uploadOptsOf(opts, file));
+      sourceUrl = up.url;
+      if (!opts.json) console.log('uploaded   : ' + up.url);
+    }
+    if (!sourceUrl) { console.error('no source url'); process.exit(1); }
+
+    const res = await processVideo(client, sourceUrl, Object.assign({}, dOpts, {
+      pollMs: opts.pollMs, timeoutMs: opts.timeoutMs, retries: opts.retries,
+      rotateGid: opts.rotateGid,
+      onProgress: opts.json ? null : (p, n) => {
+        if (p && p.phase === 'delivery-retry') {
+          console.error(`delivery throttled (${p.code}) — retry ${p.attempt}, gid=${p.gid}, wait ${p.waitMs}ms`);
+        } else if (p) {
+          const ec = p.error_code;
+          const alg = p.duration && p.duration.alg_process_time;
+          console.error(`  poll ${n}: code=${ec} alg=${alg == null ? '-' : alg + 'ms'}`);
+        }
+      },
+    }));
     if (opts.json) { console.log(JSON.stringify(res)); return; }
     console.log('msg_id     : ' + res.msgId);
     console.log('result url : ' + res.result.media_data);
     if (res.result.media_profiles) console.log('profile    : ' + JSON.stringify(res.result.media_profiles));
-    if (opts.out) {
+    if (opts.download !== false && opts.out) {
       const bytes = await download(res.result.media_data, opts.out);
       console.log('saved      : ' + opts.out + ' (' + bytes + ' bytes)');
     }
     return;
-  } else if (cmd === 'hd') {
-    const url = pos[1];
-    if (!url) { usage(); process.exit(1); }
-    opts.scenario = opts.scenario || 'ai_repair';
-    if (opts.scenario !== 'ai_repair' && opts.scenario !== 'pro' && opts.scenario !== 'quality_hd') {
-      console.error('bad --scenario'); process.exit(1);
-    }
-    const res = await processVideo(client, url, opts);
-    if (opts.json) { console.log(JSON.stringify(res)); return; }
-    console.log('msg_id     : ' + res.msgId);
-    console.log('result url : ' + res.result.media_data);
-    if (res.result.media_profiles) {
-      console.log('profile    : ' + JSON.stringify(res.result.media_profiles));
-    }
-    if (opts.out) {
-      const bytes = await download(res.result.media_data, opts.out);
-      console.log('saved      : ' + opts.out + ' (' + bytes + ' bytes)');
-    }
-    return;
-  } else if (cmd === 'delivery') {
-    const scenario = pos[1];
-    const url = pos[2];
-    if (!scenario || !url) { usage(); process.exit(1); }
-    const fields = buildDelivery(scenario, url, opts);
-    r = await client.delivery(fields);
-    if (!opts.json) console.error('body: ' + JSON.stringify(fields));
-  } else { usage(); process.exit(1); }
+  }
 
+  usage();
+  process.exit(1);
+}
+
+function print(r, opts) {
   if (opts.json) { console.log(r.body); return; }
   console.error('HTTP ' + r.status);
   try { console.log(JSON.stringify(JSON.parse(r.body), null, 2)); }
   catch { console.log(r.body); }
+}
+
+function dryRun(opts, settingsPath, extra) {
+  console.log('# settings: ' + settingsPath);
+  console.log('# resolved options (settings.json + CLI overrides):');
+  console.log(JSON.stringify(opts, null, 2));
+  console.log('# payload:');
+  console.log(JSON.stringify(extra, null, 2));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

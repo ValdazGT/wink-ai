@@ -31,6 +31,69 @@ cd wink-hd
 node cli.js quality_init        # smoke test: needs no account
 ```
 
+## Settings
+
+All render options live in **`settings.json`** — a JSONC file (comments allowed; the
+operations cheat sheet is written inside it). `src/settings.js` strips the comments and
+validates the values. Command line flags always win over the file.
+
+```bash
+node cli.js settings                       # print the resolved values
+node cli.js hd-file video.mp4 --dry-run    # show the exact request body
+```
+
+`node cli.js settings` on the shipped defaults:
+
+```json
+{
+  "scenario": "ai_repair",
+  "video": true,
+  "operations": [["quality", 1]],
+  "mediaInfo": "{}",
+  "j420Trans": "0",
+  "clientId": "1189857476",
+  "signId": "6363893335161044992",
+  "gid": "1234567890",
+  "rotateGid": true,
+  "pollMs": 5000,
+  "timeoutMs": 900000,
+  "retries": 6,
+  "uploadType": "vesdk-wink-video",
+  "uploadProvider": "qiniu",
+  "appVersion": "3.22.5",
+  "download": true,
+  "out": "out.mp4"
+}
+```
+
+Key parts of `settings.json`:
+
+| key | default | meaning |
+|---|---|---|
+| `operations[]` | `[{kind:"quality",level:1}]` | enabled operations (table below) |
+| `scenario` | `"ai_repair"` | `ai_repair` / `pro` / `quality_hd` |
+| `video` | `true` | `true` → type 22, `false` → photo type 23 |
+| `open_degree` | `null` | strength for quality level 3 |
+| `media_info` / `j420_trans` | `"{}"` / `0` | delivery fields |
+| `upload.type` / `.provider` | `vesdk-wink-video` / `qiniu` | where the file lands |
+| `client_id` / `sign_id` | `1189857476` / `6363893335161044992` | request + signing identity |
+| `gid` / `gid_auto_rotate` | `1234567890` / `true` | numeric device id, rotated on throttle |
+| `poll_ms` / `timeout_ms` / `retries` | `5000` / `900000` / `6` | polling and throttle retry |
+| `input.path` / `input.url` | `""` | default for `hd-file` / `hd` |
+| `output.download` / `.file` | `true` / `out.mp4` | result download |
+
+Overriding works at both levels:
+
+```bash
+# settings.json:  "operations": [ {"kind":"quality","level":3} ], "open_degree": 60
+node cli.js hd-file video.mp4 --settings ./my.json
+
+# one-off, no file edit
+node cli.js hd-file video.mp4 --level 4               # AI超清
+node cli.js hd-file photo.jpg --photo --ops quality:1 # photo pipeline
+node cli.js hd https://host/x.mp4 --ops quality:2,super:2 --j420 1 --provider oss
+```
+
 ## Usage
 
 ```bash
@@ -48,6 +111,8 @@ Options:
 
 | flag | meaning |
 |---|---|
+| `--settings <file>` | settings file (default `./settings.json`) |
+| `--dry-run` | print the resolved options and request body, no network calls |
 | `--gid <numeric>` | device id (default `1234567890`); auto-rotated on throttling |
 | `--ops <list>` | operations, e.g. `--ops quality:1,denoise:1,super:2` |
 | `--level <n>` | quality level 1..4 → polling 1/11/13/54 |
@@ -96,6 +161,20 @@ with `QUALITY_REPAIR_VIDEO_LEVEL_1` (levelIndex 1). Levels 1 and 2 carry no extr
 `AiRepairParam` fields — the app serialises an all-null object, i.e. `{}`.
 
 ### Operations
+
+| `--ops` value | operation `type` | effect on `quality_ai_params` |
+|---|---|---|
+| `quality:1` | 1 (画质修复) | key `1` → `{}` (HD, default) |
+| `quality:2` | 1 | key `11` → `{}` (super-HD) |
+| `quality:3` | 1 | key `13` → `{"open_degree":N}` (portrait) |
+| `quality:4` | 1 | key `54` → `{}` (AI ultra-HD) |
+| `super:1/2/3` | 2 (超清) | key `5` → `{"sr_mode":1/2/3}` |
+| `denoise:1/2/3` | 3 (降噪) | key `9` → `{"denoise_level":"low/median/high"}` |
+| `night:1/2` | 5 (夜景) | key `19` → `{"denoise_level":"low/median"}` |
+| `color:1` | 4 (色彩增强) | key `14` → `{}` |
+| `frames:1` | 6 (补帧) | key `4` → `{}` |
+| `shake:1/2/3` | 7 (防抖) | no key (skipped) |
+
 
 Only enabled operations are sent; the app starts every operation at level 0 (off).
 
@@ -185,10 +264,13 @@ await download(res.result.media_data, 'out.mp4');
 | `src/delivery.js` | delivery body builder (`type`, `quality_ai_params`, `ext_params`) |
 | `src/upload.js` | Wink upload flow (`upload/policy` → Qiniu / OSS SigV4) |
 | `src/hd.js` | delivery → poll → result → download, with throttle retry |
+| `src/settings.js` | settings.json loader (JSONC), validation, CLI merge |
+| `settings.json` | render settings, documented in place |
 | `src/gid.js` | Meitu analytics (Teemo) gid token — not needed, kept for reference |
 | `cli.js` | command line interface |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
 | `docs/REVERSE-ENGINEERING.md` | full derivation, evidence and server observations |
+| `docs/LIMITS.md` | duration / size / throttling limits, with measurements |
 
 ## Verification
 
@@ -199,10 +281,28 @@ await download(res.result.media_data, 'out.mp4');
   parameter for `CloudType.AI_REPAIR`;
 * full guest run: upload → delivery → query → 1080×1080 result.
 
+## Limits
+
+Short version: **no duration or file-size limit was observed** on the API for guests.
+Full measurements are in [`docs/LIMITS.md`](docs/LIMITS.md).
+
+| limit | enforced? | note |
+|---|---|---|
+| duration, HD | no | 11.7 s and 65 s clips both returned results |
+| duration, AI超清 (level 4) | no | the app shows a 2 s free cap (`exclusive_func_duration_limit`); the API returned a 65 s result anyway |
+| file size | no | 143 MiB upload accepted, delivery returned a 132 MiB result |
+| per-device rate | yes | `error 1999`; rotate the numeric `gid` (automatic) |
+| worker reachability of `source_url` | yes | `error 21202`; upload through Wink's own storage |
+
+The `online_switch` values the app uses (`cloud_service_max_duration_config`,
+`exclusive_func_duration_limit`) are readable with `node cli.js online_switch`.
+
 ## Not done / caveats
 
 * Only `ai_repair` (`type=22`, video) has been exercised end-to-end; `pro`
   (`type=124`/`212`) and `quality_hd` (`type=1`) are implemented but unverified.
+* Tested inputs: 11.7 s / 65 s and up to 143 MiB. Very long clips (hours) and
+  the `max_duration` figures were not pushed to their edge.
 * No account/quota means the service throttles (`1999`) after several requests from
   the same device id; the client rotates the numeric `gid` and backs off.
 * `src/gid.js` reproduces the analytics gid protocol but the guest payload is

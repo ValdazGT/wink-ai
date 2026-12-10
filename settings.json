@@ -1,0 +1,195 @@
+{
+  //+==========================================================================+
+  //|  wink-hd  -  render settings                                             |
+  //|                                                                          |
+  //|  JSONC file: // and /* */ comments are allowed, src/settings.js strips   |
+  //|  them before parsing.                                                    |
+  //|                                                                          |
+  //|  Command line flags always win over this file.                           |
+  //|    node cli.js settings                    show the resolved values       |
+  //|    node cli.js hd-file video.mp4 --dry-run show the request body          |
+  //+==========================================================================+
+
+  //+--------------------------------------------------------------------------+
+  //|  1. WHAT TO RENDER                                                       |
+  //+--------------------------------------------------------------------------+
+  //
+  //  Two things decide the render:
+  //    scenario + video  ->  the delivery "type" field        (which engine)
+  //    operations[]      ->  ext_params.operationList[]  and
+  //                          quality_ai_params{ "<key>": {...} }
+  //
+  //  OPERATIONS CHEAT SHEET   (this is the `operations` list below)
+  //
+  //  +-----------------+------+-----------------------------------------+
+  //  | ops             | type | param                                   |
+  //  +-----------------+------+-----------------------------------------+
+  //  | quality:1/2/3/4 | 1    | key 1/11/13/54 ; level 3 -> open_degree |
+  //  | super:1/2/3     | 2    | {"sr_mode": 1/2/3}                      |
+  //  | denoise:1/2/3   | 3    | {"denoise_level": "low/median/high"}    |
+  //  | night:1/2       | 5    | {"denoise_level": "low/median"}         |
+  //  | color:1         | 4    | {}  (no field in the app switch)        |
+  //  | frames:1        | 6    | {}                                      |
+  //  | shake:1/2/3     | 7    | no param (operation only)               |
+  //  +-----------------+------+-----------------------------------------+
+  //
+  //  "type" here is operationList[].type (1..7). It is NOT the delivery `type`
+  //  field (22/23/124/212) - that one comes from `scenario` + `video` further
+  //  down. Don't mix them up.
+  //
+  //  CLI spelling:   --ops "quality:2,denoise:1"
+  //  JSON spelling:  "operations": [ { "kind": "quality", "level": 2 },
+  //                                  { "kind": "denoise", "level": 1 } ]
+  //
+  //  LEVEL MEANINGS
+  //    quality  1 = HD / 高清  (default)      2 = super-HD / 超清
+  //             3 = portrait / 人像增强        4 = AI ultra-HD / AI超清
+  //    super    1 = 1080p                     2 = 2K                  3 = 4K
+  //    denoise  1 = low                       2 = median              3 = high
+  //    night    1 = low                       2 = median
+  //    color / frames / shake : single / fixed levels
+  //
+  //  Only enabled operations are sent - same as the app, where every operation
+  //  starts at level 0 (off) until the user turns it on.
+  //
+
+  "operations": [
+    { "kind": "quality", "level": 1 }        // HD, the app's default ("dasar")
+  ],
+
+  // which engine / API family to use
+  //   "ai_repair"   AI repair, delivery type 22 (video) / 23 (photo)   [verified]
+  //   "pro"         AI repair Pro / 画质修复 Pro, delivery type 124 or 212
+  //   "quality_hd"  classic video repair, delivery type 1
+  "scenario": "ai_repair",
+
+  // true  = video  -> delivery type 22
+  // false = photo  -> delivery type 23  (and photo polling keys 2/12/24, 6, 10, 20, 15)
+  "video": true,
+
+  // strength for quality level 3 (人像增强) only
+  //   null   = leave it to the app/server default
+  //   0..100 = explicit
+  "open_degree": null,
+
+  // override the delivery type by hand (skips scenario/video derivation)
+  //   null | 1 | 22 | 23 | 46 | 124 | 212 | ...
+  "type": null,
+
+  // JSON descriptor of the source media; "{}" is accepted by the server
+  "media_info": "{}",
+
+  // 4:2:0 transcode: 0 = keep the input as-is, 1 = transcode
+  "j420_trans": 0,
+
+  //+--------------------------------------------------------------------------+
+  //|  2. HOW THE FILE GETS UPLOADED                                           |
+  //+--------------------------------------------------------------------------+
+  //
+  //  The cloud worker downloads source_url itself, so the upload MUST land on
+  //  a host it can reach. Third-party hosts fail with error 21202, which is
+  //  why we use Wink's own upload policy.
+  //
+  "upload": {
+    // upload policy key
+    //   "vesdk-wink-video"  video, OSS + Qiniu   (default)
+    //   "vesdk-wink-photo"  photo, OSS + Qiniu
+    //   "vesdk-video"       video, Qiniu only
+    //   "vesdk-photo"       photo, Qiniu only
+    "type": "vesdk-wink-video",
+
+    // provider from the returned policy order
+    //   "qiniu" = multipart form upload (simple, default)
+    //   "oss"   = Aliyun OSS SigV4 PUT
+    "provider": "qiniu",
+
+    // sent as app_version
+    "app_version": "3.22.5",
+
+    // reported filename / content type; "" = derive from the file
+    "filename": "",
+    "mime": ""
+  },
+
+  //+--------------------------------------------------------------------------+
+  //|  3. WHO WE ARE (request identity)                                        |
+  //+--------------------------------------------------------------------------+
+
+  // request client_id - the app record the server authorises (H5/MTCP id)
+  "client_id": "1189857476",
+
+  // signing clientId - must exist in src/secrets.js
+  //   6363893335161044992  vesdk retrofit interceptor   (default)
+  //   6363893335676944384  the other interceptor - rejected for /meitu_ai/*
+  "sign_id": "6363893335161044992",
+
+  // account token. Optional: everything works as a guest.
+  //   null  = guest            "..."  = Access-Token (it gets signed too)
+  "token": null,
+
+  // device id. No account needed, but it MUST be numeric -
+  // a hex or uuid value is rejected with "gid invalid".
+  "gid": "1234567890",
+
+  // when the server throttles (error 1999) roll a new random numeric gid
+  // and back off: 5s, 8.5s, 14s ... (see `retries`)
+  "gid_auto_rotate": true,
+
+  //+--------------------------------------------------------------------------+
+  //|  4. POLLING AND RETRY                                                    |
+  //+--------------------------------------------------------------------------+
+  //
+  //  After delivery you get a msg_id; the result is polled from
+  //  GET /meitu_ai/query until it carries media_info_list.
+  //
+  //    error_code 0      done
+  //    error_code 29901  not visible yet - keep polling (normal at the start)
+  //    error_code 21202  the worker could not download source_url
+  //    error_code 1999   throttled - only relevant for delivery
+  //
+  "poll_ms": 5000,          // delay between polls
+  "timeout_ms": 900000,     // give up after 15 min
+  "retries": 6,             // delivery retries on 1999
+
+  //+--------------------------------------------------------------------------+
+  //|  5. INPUT / OUTPUT                                                       |
+  //+--------------------------------------------------------------------------+
+  //
+  //  Used when no positional argument is given:
+  //    node cli.js hd-file                 -> input.path
+  //    node cli.js hd                      -> input.url
+  //
+  "input": {
+    "path": "",             // local file to upload, e.g. "../media/clip.mp4"
+    "url": ""               // already-uploaded media URL
+  },
+
+  "output": {
+    "download": true,       // save the HD result to disk
+    "file": "out.mp4"       // where; --out overrides, --out "" disables
+  },
+
+  //+--------------------------------------------------------------------------+
+  //|  6. REFERENCE ONLY - nothing here is read by the client                  |
+  //+--------------------------------------------------------------------------+
+  //
+  //  Server-side limits observed for these features (see docs/LIMITS.md).
+  //
+  "limits": {
+    // online_switch "cloud_service_max_duration_config".switch = 0 -> not enforced.
+    // Defaults when it is switched on:
+    "generic_free_max_duration_ms": 60000,
+    "generic_vip_max_duration_ms": 300000,
+    "ai_repair_pro_free_max_duration_ms": 10000,
+    "ai_repair_pro_vip_max_duration_ms": 300000,
+
+    // online_switch "exclusive_func_duration_limit" (switch = 1, enforced in the app)
+    //   AI超清 = video_quality_repair_ai_uhd
+    "ai_uhd_free_ms": 2000,
+    "ai_uhd_free_vip_ms": 5000,
+    "ai_uhd_max_ms": 300000,
+
+    // the upload policy advertises fsizeLimit = 0 (no size limit given)
+    "upload_fsize_limit_bytes": 0
+  }
+}
