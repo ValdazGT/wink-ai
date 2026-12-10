@@ -161,9 +161,12 @@ function refreshGidPayload(opts = {}) {
   return payload;
 }
 
+// gnum hosts plus the mirrors xzl.a() appends, in the app's order. The test build
+// uses test.gid.meitustat.com instead of gondar.
 const HOSTS = [
   'https://gondar.meitustat.com',
-  'https://rabbit.meitustat.com',
+  'https://gm.meiba.com',
+  'https://gm.meitubase.com',
 ];
 
 /**
