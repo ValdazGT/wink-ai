@@ -94,15 +94,21 @@ i2p (UpdateGidTokenHandler)
 Hosts come from `com/teemo/setup/TeemoConfigFactory.java`; the keys are string
 resources (`teemo_app_key`, `teemo_rsa_key`, `teemo_et_version`). Both payloads,
 the frame, and the source of every device field are documented in
-[12 — gid registration](12-analytics-ugtr-protocol.md). `src/gid.js` implements
-the framing, but every request we sent is answered with the same 8 bytes
-(`00 00 00 08 00 02 00 c8`), including garbage and empty bodies, so the refusal
-happens before the frame is read.
+[12 — gid registration](12-analytics-ugtr-protocol.md). `src/gid.js` implements the
+framing and registers a device with `mintGid()`.
 
-This is the reason the app never sees 1999 and an anonymous client does: the app
-holds a registered `gid` plus its `Gnum-Token`, which the server treats as a real
-device. See the measurement table in
-[12 — gid registration](12-analytics-ugtr-protocol.md#observed-behaviour-2024-12-wink-3225).
+Getting that to work took a while: this client sent the AES key where `tro.c()`
+puts the IV, so the server could not decrypt anything and answered a bare
+`state 200` to every request. That looked like the endpoint refusing all
+outsiders, and led to a stretch of testing that blamed `gid` registration, the
+network, and the IP. Once the two fields were the right way round, registration
+returned a `gid` immediately. See
+[12 — gid registration](12-analytics-ugtr-protocol.md#the-bug-header-carries-the-iv-not-the-key).
+
+The gate itself is real: the server serves an **unregistered** id from a small
+pool (measured 8/20, and 3/20 – 0/10 in other runs), while an id that came out of
+registration is served almost always (10/10, 9/10). `mintGid()` produces one, so
+`wink-hd` registers a device on first use and keeps that id.
 
 ## Practical guidance
 

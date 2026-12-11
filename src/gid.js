@@ -57,7 +57,13 @@ function frameHeader(ver, appKey, ts, md5, aesKey, rsaBlob) {
 }
 
 /**
- * Builds the request frame for POST {host}/token/refresh.
+ * Builds the request frame for POST /refresh_gid or /token/refresh.
+ *
+ * The plaintext 16 bytes in the header are the **IV**; the AES key is what the
+ * RSA blob carries. `tro.c()` does the same (`put(bArr)` where `bArr = this.f`,
+ * and `qaq.m(this.d, bArr2)` where `bArr2 = this.b`). Swapping the two makes the
+ * server decrypt with the wrong IV and answer a bare `state 200` to every
+ * request, whatever the payload.
  *
  * @param {object} deviceInfo - The JSON the app serialises.
  * @param {object} [opts] - `test: true` swaps in the teemo_test_* key pair.
@@ -65,8 +71,8 @@ function frameHeader(ver, appKey, ts, md5, aesKey, rsaBlob) {
  *   needed to decrypt the response.
  */
 function buildRequest(deviceInfo, opts = {}) {
-  const aesKey = Buffer.from(randomHex(16), 'hex');  // tro.this.b
-  const aesIv = Buffer.from(randomHex(16), 'hex');   // tro.this.f
+  const aesKey = Buffer.from(randomHex(16), 'hex');  // tro.this.b, RSA-encrypted
+  const aesIv = Buffer.from(randomHex(16), 'hex');   // tro.this.f, sent in clear
 
   const json = Buffer.from(JSON.stringify(deviceInfo), 'utf8');
   const cipher = crypto.createCipheriv('aes-128-cbc', aesKey, aesIv);
@@ -80,7 +86,7 @@ function buildRequest(deviceInfo, opts = {}) {
   const rsaBlob = crypto.publicEncrypt(
     { key: opts.test ? RSA_PUB_TEST : RSA_PUB, padding: crypto.constants.RSA_PKCS1_PADDING }, aesKey);
 
-  const hdr = frameHeader(ET_VERSION, opts.test ? APP_KEY_TEST : APP_KEY, ts, md5, aesKey, rsaBlob);
+  const hdr = frameHeader(ET_VERSION, opts.test ? APP_KEY_TEST : APP_KEY, ts, md5, aesIv, rsaBlob);
   const total = 7 + hdr.length + aesBody.length;
   const head = Buffer.alloc(7);
   head.writeUInt8(4, 0);
@@ -114,19 +120,31 @@ function parseResponse(buf, aesKey, aesIv) {
 // Fields mirror duo.java: imei/iccid/mac_addr are hard-coded empty, android_id is
 // Settings.Secure.ANDROID_ID, g_uuid is a UUID kept by the SDK, and cpu_abis is
 // the Java Arrays.toString form, brackets included.
-function deviceRecord({ model = 'Pixel 6', gUuid = null } = {}) {
+function deviceRecord({ model = 'Pixel 6', gUuid = null, deviceInitTime = '0' } = {}) {
   return {
     imei: '',
     iccid: '',
     android_id: randomHex(8),
     mac_addr: '',
     advertising_id: '',
-    g_uuid: gUuid || uuid(),
+    g_uuid: gUuid || guuid(),
     vaid: '',
     oaid: '',
     aaid: '',
     model,
+    deviceInitTime,
   };
+}
+
+// ra7.b(): "a0" + crc32("tatstm01" + uuid) + "-" + uuid.
+function guuid() {
+  const u = uuid();
+  let c = 0xffffffff;
+  for (const ch of Buffer.from(('tatstm01' + u).toLowerCase(), 'utf8')) {
+    c ^= ch;
+    for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return 'a0' + ((c ^ 0xffffffff) >>> 0).toString(16) + '-' + u;
 }
 
 function deviceInfoBlock({ model = 'Pixel 6', brand = 'Google', osVersion = '14', abis = 'arm64-v8a' } = {}) {
@@ -152,10 +170,19 @@ function deviceInfoJson(opts = {}) {
   return {
     gid: opts.gid || '',
     sdk_version: SDK_VERSION,
-    old_info: opts.oldInfo || {},
+    // The app sends every key with an empty value, not an empty object.
+    old_info: opts.oldInfo || emptyRecord(opts.oldModel || ''),
     current_info: deviceRecord(opts),
     device_info: deviceInfoBlock(opts),
-    android_update_count: opts.androidUpdateCount || '0',
+    android_update_count: opts.androidUpdateCount == null ? '' : opts.androidUpdateCount,
+  };
+}
+
+// old_info on a first registration: the same keys, every value empty.
+function emptyRecord(model = '') {
+  return {
+    imei: '', iccid: '', android_id: '', mac_addr: '', advertising_id: '',
+    g_uuid: '', vaid: '', oaid: '', aaid: '', model, deviceInitTime: '',
   };
 }
 
@@ -170,7 +197,6 @@ function deviceInfoJson(opts = {}) {
  */
 function refreshGidPayload(opts = {}) {
   const payload = deviceInfoJson(opts);
-  payload.current_info.deviceInitTime = String(opts.deviceInitTime || Date.now());
   payload.p_ver = 1;
   payload.old_token = opts.oldToken || '';
   return payload;
@@ -192,6 +218,26 @@ const HOSTS = [
  */
 async function fetchGidToken(opts = {}) {
   return post(deviceInfoJson(opts), '/token/refresh', opts);
+}
+
+/**
+ * Registers a fresh device and returns the gid the server issues.
+ *
+ * This is what the app does on first launch, and a gid obtained here is treated
+ * like any other registered device: `/meitu_ai/delivery` accepts it, instead of
+ * the roughly 40% an unregistered numeric id gets.
+ *
+ * @param {object} [opts] - host list and device-record overrides.
+ * @returns {Promise<{gid: string, token: string|null, expires: number|null}|null>}
+ */
+async function mintGid(opts = {}) {
+  for (const r of await refreshGid(opts)) {
+    if (r.json && r.json.gid) {
+      const info = r.json.tokenInfo || {};
+      return { gid: String(r.json.gid), token: info.token || null, expires: info.expires || null };
+    }
+  }
+  return null;
 }
 
 /**
@@ -229,6 +275,6 @@ async function post(json, path, opts = {}) {
 
 export {
   buildRequest, parseResponse, post,
-  deviceInfoJson, refreshGidPayload, refreshGid, fetchGidToken,
+  deviceInfoJson, refreshGidPayload, refreshGid, fetchGidToken, mintGid,
   ET_VERSION, APP_KEY_HEX, APP_KEY_TEST_HEX, HOSTS,
 };

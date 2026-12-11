@@ -3,6 +3,7 @@
 import { VesdkClient } from './src/api.js';
 import { buildDelivery } from './src/delivery.js';
 import { sign } from './src/sig.js';
+import { mintGid } from './src/gid.js';
 import { processVideo, download } from './src/hd.js';
 import { watch, formatLine, snapshot } from './src/progress.js';
 import { uploadFile, defaultUploadType } from './src/upload.js';
@@ -34,7 +35,7 @@ every option can be overridden on the command line.
 options:
   --settings <file>     settings file (default: ./settings.json)
   --dry-run             print what would be sent, no network calls
-  --gid <numeric>       device id; default is a fresh random one (auto-rotated on throttling)
+  --gid <numeric>       device id; default: register a new one (falls back to random)
   --token <token>       account Access-Token (optional; signed too)
   --ops <list>          operations, e.g. --ops quality:1,denoise:1,super:2
   --level <n>           quality level 1..4 -> polling 1/11/13/54
@@ -105,9 +106,21 @@ function buildOpts(cli) {
   return { opts: Object.assign({}, toOpts(settings), cli), settingsPath: loaded.path, settings };
 }
 
-function clientOf(opts) {
+// The server serves unregistered numeric ids from a small pool (frequent 1999),
+// so when no gid is configured we register one and use that instead.
+async function clientOf(opts) {
+  let gid = opts.gid;
+  if (!gid) {
+    const minted = await mintGid();
+    if (minted) {
+      gid = minted.gid;
+      if (!opts.json) console.error(`gid        : ${gid} (registered just now)`);
+    } else if (!opts.json) {
+      console.error('gid        : registration failed, falling back to a random id');
+    }
+  }
   return new VesdkClient({
-    gid: opts.gid, token: opts.token, signId: opts.signId, clientId: opts.clientId,
+    gid, token: opts.token, signId: opts.signId, clientId: opts.clientId,
   });
 }
 
@@ -146,7 +159,7 @@ async function main() {
   if (!cmd || cli.help) { usage(); process.exit(cmd ? 0 : 1); }
 
   const { opts, settingsPath } = buildOpts(cli);
-  const client = clientOf(opts);
+  const client = await clientOf(opts);
 
   if (cmd === 'sign') {
     if (!pos[1]) { usage(); process.exit(1); }

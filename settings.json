@@ -82,11 +82,11 @@
   // is also folded into the signature, as the app does.
   "token": null,
 
-  // Device id. Any numeric string works; a hex or uuid value is rejected with
-  // "gid invalid". Leave empty to generate a fresh random id per run, which is
-  // what avoids the server's per-device throttle: the previously documented
-  // placeholder "1234567890" is shared by every copy of this client and now
-  // answers 1999 ("当前使用人数较多") almost every time.
+  // Device id. Leave empty to register one on first use (see src/gid.js
+  // mintGid()); a registered id is served almost always, while an arbitrary
+  // numeric one is served from a small pool and answers 1999 often. A specific
+  // id can be pinned here instead. The placeholder "1234567890" used by earlier
+  // versions is throttled permanently and should not be used.
   "gid": "",
 
   // The server throttles per gid. When enabled, a throttled request rotates to a

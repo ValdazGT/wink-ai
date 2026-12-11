@@ -77,7 +77,7 @@ Key parts of `settings.json`:
 | `media_info` / `j420_trans` | `"{}"` / `0` | delivery fields |
 | `upload.type` / `.provider` | `vesdk-wink-video` / `qiniu` | where the file lands |
 | `client_id` / `sign_id` | `1189857476` / `6363893335161044992` | request + signing identity |
-| `gid` / `gid_auto_rotate` | `""` / `true` | numeric device id; empty = fresh random per run, rotated on throttle |
+| `gid` / `gid_auto_rotate` | `""` / `true` | device id; empty = register one on first use, rotated on throttle |
 | `poll_ms` / `timeout_ms` / `retries` | `5000` / `900000` / `6` | polling and throttle retry |
 | `input.path` / `input.url` | `""` | default for `hd-file` / `hd` |
 | `output.download` / `.file` | `true` / `out.mp4` | result download |
@@ -114,7 +114,7 @@ Options:
 |---|---|
 | `--settings <file>` | settings file (default `./settings.json`) |
 | `--dry-run` | print the resolved options and request body, no network calls |
-| `--gid <numeric>` | device id; default is a fresh random numeric id, auto-rotated on throttling |
+| `--gid <numeric>` | device id; default: register a new one (see below), auto-rotated on throttling |
 | `--ops <list>` | operations, e.g. `--ops quality:1,denoise:1,super:2` |
 | `--level <n>` | quality level 1..4 → polling 1/11/13/54 |
 | `--open-degree <n>` | only applied to quality level 3 |
@@ -153,7 +153,7 @@ node cli.js hd-file photo.jpg --photo --out photo_hd.jpg
 import { WinkHD } from 'wink-hd';
 
 // video: 720p -> 1080p
-await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' });   // gid is optional
+await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' });   // registers a gid if needed
 
 // image: 720x720 -> 1440x1440
 await new WinkHD({ video: false })
@@ -179,7 +179,7 @@ the app, not arbitrary choices.
 | `vesdk_version` | `7.11.4` | `tyk.j()` |
 | `client_language` / `client_os` / `client_model` | `zh_CN` / `14` / `Pixel 6` | `jwa` (HeaderInterceptor) common params |
 | `client_network` / `client_channel_id` | `wifi` / `official` | `jwa` |
-| `gid` | random numeric id | any numeric device id; rotated on `1999`. A specific one can be pinned |
+| `gid` | registered on first use | id from `mintGid()`; served almost always, unlike a random one. Can be pinned |
 | `invoke_from` | `1` | `RealCloudHandler.delivery()` |
 | signature | `sig`, `sigTime` (now, ms), `sigVersion=1.2` | `libnativeff.so` |
 
@@ -240,7 +240,7 @@ Only enabled operations are sent; the app starts every operation at level 0 (off
 | first poll delay | `--poll-ms` (5000 ms; 8000 in the examples above) |
 | overall timeout | `--timeout-ms` 900000 ms |
 | `error_code 29901` | treated as "not ready yet", keeps polling |
-| `error_code 1999` on delivery | render-queue gate: ~50% of attempts are accepted when spaced ~1 s, 0% when fired back to back. `deliverWithRetry` retries at 1 s then widens; other endpoints are unaffected |
+| `error_code 1999` on delivery | the server serves an *unregistered* device id from a small pool (~40%, and 0% when fired back to back); a registered one is served ~always. `mintGid()` registers one, `deliverWithRetry` still paces the rest |
 | `error_code 21202` | media fetch failure by the worker (bad `source_url`) |
 
 ### Upload defaults
@@ -292,7 +292,7 @@ import wink, { WinkHD, sign, uploadFile } from 'wink-hd';
 High level:
 
 ```js
-const hd = new WinkHD();   // or { settings: true }; gid defaults to a random numeric id
+const hd = new WinkHD();   // or { settings: true }
 
 const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 // res: { msgId, fields, result: { media_data, media_profiles }, raw, upload, saved, bytes }
@@ -328,7 +328,7 @@ the `VesdkClient` options. More examples in [`examples/`](examples).
 | `src/hd.js` | delivery → poll → result → download, with throttle retry |
 | `src/settings.js` | settings.json loader (JSONC), validation, CLI merge |
 | `settings.json` | render settings, documented in place |
-| `src/gid.js` | Meitu analytics (Teemo) gid token — not needed, kept for reference |
+| `src/gid.js` | Teemo/UGTR device registration: `mintGid()` issues the `gid` that keeps 1999 rare |
 | `cli.js` | command line interface |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
 | `src/index.js` | module entry point (ESM, named + default exports) |
@@ -356,7 +356,7 @@ Full measurements are in [`docs/LIMITS.md`](docs/LIMITS.md).
 | duration, HD | no | 11.7 s and 65 s clips both returned results |
 | duration, AI超清 (level 4) | no | the app shows a 2 s free cap (`exclusive_func_duration_limit`); the API returned a 65 s result anyway |
 | file size | no | 143 MiB upload accepted, delivery returned a 132 MiB result |
-| per-device rate | yes | `error 1999`; rotate the numeric `gid` (automatic) |
+| per-device rate | yes | `error 1999` for unregistered ids; register with `mintGid()` and it is served normally |
 | worker reachability of `source_url` | yes | `error 21202`; upload through Wink's own storage |
 
 The `online_switch` values the app uses (`cloud_service_max_duration_config`,
@@ -368,10 +368,10 @@ The `online_switch` values the app uses (`cloud_service_max_duration_config`,
   (`type=124`/`212`) and `quality_hd` (`type=1`) are implemented but unverified.
 * Tested inputs: 11.7 s / 65 s and up to 143 MiB. Very long clips (hours) and
   the `max_duration` figures were not pushed to their edge.
-* No account/quota means the service throttles (`1999`) after several requests from
-  the same device id; the client rotates the numeric `gid` and backs off.
-* `src/gid.js` reproduces the analytics gid protocol but the guest payload is
-  rejected server-side; it is not on the path used here.
+* No account is needed, and no quota is consumed, but a device id the server has
+  never seen is served from a small pool (`1999`). `mintGid()` registers one, after
+  which nearly every delivery is accepted.
+* `src/gid.js` is on the request path now: `mintGid()` is what makes the `gid`.
 
 ## Documentation
 

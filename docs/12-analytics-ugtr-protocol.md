@@ -198,56 +198,104 @@ gondar.meitustat.com /refresh_gid     -> 200, 8 bytes
 gondar.meitustat.com /v2/refresh_gid  -> 404
 ```
 
-The registration response is the same 8 bytes for every attempt:
+For a long time every attempt got these same 8 bytes back:
 
 ```
 00 00 00 08 00 02 00 c8     total=8, headerLen=2, state=200
 ```
 
-`state 200` is outside the accepted `{1, 2}`, and it does not change with the
-content — a garbage frame and an empty body produce it too — so the request is
-refused before the server reads the frame at all. The device is never registered.
+`state 200` is outside the accepted `{1, 2}`. Because it did not change with the
+content — a garbage frame and an empty body produced it too — the conclusion drawn
+at the time was that the server refused before reading the frame, and that
+registration was closed to anything but the app. **That conclusion was wrong.**
 
-### The delivery gate is not identity
+### The bug: header carries the IV, not the key
 
-`/meitu_ai/delivery` answers `1999` ("too many users right now, install the
-official client") to roughly 35-50% of our requests, and the acceptance rate is
-independent of everything the client controls. Measured over many runs:
+`tro.c()` builds the header as:
+
+```java
+byte[] bArr  = this.f;   // IV
+byte[] bArr2 = this.b;   // AES key
+byte[] bArrT = iok.t(bArr2, jsonData, bArr);   // encrypt with KEY=bArr2, IV=bArr
+byte[] bArrM = qaq.m(this.d, bArr2);           // RSA-encrypt the KEY
+byteBufferWrap.put(bArr);    // plaintext slot <- IV
+byteBufferWrap.put(bArrM);   // RSA slot       <- key
+```
+
+The 16 plaintext bytes in the header are the **IV**; the RSA blob carries the
+**key**. `wink-hd` had the two swapped: it sent the key in plaintext and
+RSA-encrypted the key as well. The server therefore used the key as the IV while
+the body had been encrypted with a different IV, failed to decrypt it, and
+answered with the bare `state 200` — which the handler treats as an error, so the
+device was never registered. Every "it does not change with the content"
+observation above is explained by this: the content never mattered because
+decryption failed first.
+
+### Proof
+
+Captured the real request by running the app in an emulator and hooking `tro`'s
+HTTP call with Frida (`defpackage.k7h.b(String, byte[])`). Against the captured
+payload, changing only the plaintext slot:
+
+```
+plaintext = KEY (the old code)  -> HTTP 200, len 8,   state 200
+plaintext = IV  (matching tro)  -> HTTP 200, len 264, state 1
+                                   {"gid":"15998643829539188",
+                                    "tokenInfo":{"expires":518400,"token":"…"}}
+```
+
+The response decrypts with the same key/IV, so it is a genuine success.
+
+### Result
+
+`mintGid()` registers a device and returns the id, and the server treats it like
+any other registered device:
+
+```
+device baru #1  STATE 1  gid = 10296973829544847  token expires=518400
+device baru #2  STATE 1  gid = 17064523829544849  token expires=518400
+```
+
+Delivery with freshly minted ids, against a random one in the same window:
+
+| `gid` | accepted |
+|---|---|
+| minted by `mintGid()` | 10/10 and 9/10 |
+| a real `gid` copied from the app on a phone | 17/20 |
+| random numeric | 8/20, and 3/20 – 0/10 in other runs |
+
+So the gate the earlier sections describe is real — an unregistered id is served
+from a limited pool — but registration is not closed. The only reason it looked
+closed was a two-field mistake in this client.
+
+### Getting the device fields right
+
+The captured payload differs from what this client used to send in three ways,
+all now mirrored in `qyo.d()`/`s0p.d()`:
+
+* `old_info` holds every key with an empty value, not `{}`;
+* `android_update_count` is `""` on a first run, not `"0"`;
+* `g_uuid` is `ra7.b()`: `"a0" + crc32hex("tatstm01" + uuid) + "-" + uuid`.
+
+### Ruled out while chasing the wrong theory
+
+These were all measured against an *unregistered* id, so they said nothing about
+the gate; they are listed because they are still true:
 
 | variable | result |
 |---|---|
-| `gid` random, pinned, or absent | same rate |
-| `gnum` present (same or different value) | same rate |
-| full set of the app's device params | same rate |
-| `cover_info` + `cover_pic` (the cover the app uploads first) | 5/14 vs 6/14 without |
-| warm-up calls first (`quality_init`, `func_list`, `online_switch`, `task_list`) | 4/10 vs 4/10 |
-| `MT-User-Agent` + `filter_scheme` exactly as the app sends them | 6/14 vs 7/14 |
-| `X-Forwarded-For` / `X-Real-IP` | no effect (header ignored) |
-| HTTP/2 | the server negotiates `http/1.1` over ALPN, as `fetch` does |
-| `Content-Type` text/plain vs application/octet-stream | no effect |
+| `gnum` present, absent, or different | same rate |
+| `cover_info` + `cover_pic` | 5/14 vs 6/14 without |
+| warm-up calls first | 4/10 vs 4/10 |
+| `MT-User-Agent` + `filter_scheme` verbatim | 6/14 vs 7/14 |
+| `X-Forwarded-For` / `X-Real-IP` | ignored |
+| HTTP/2 | the server negotiates `http/1.1` over ALPN |
 | idle 15 minutes | 3/8, same as baseline |
 | the serving pod | the same pod returns both `0` and `1999` |
-| IPv4 vs IPv6 (`dns.setDefaultResultOrder`) | same rate; both egress via `PS-AMS` |
-
-A request with no `gid` and no `gnum` at all also gets `1999`, not a validation
-error, so the decision precedes any identity check. Every other vesdk endpoint
-(`quality_init`, `func_list`, `online_switch`, `task_list`, `query`) answers
-`code 0` throughout.
-
-What is left is the network path. Our requests are answered by a Beijing pod
-reached through the Amsterdam edge, from the response headers:
-
-```
-via: 1.1 dianxun108:17 (W), 1.1 PS-AMS-04wuW162:9 (W)
-x-px: ms PS-AMS-04wuW162AMS, ms PS-HKG-04gr058HKG(origin)
-pod:  bj-alibj0-1:vesdk-api-6d954d68f8-svwbm
-```
-
-The app, running on a mobile network in Asia, would enter through an Asian edge.
-That, or a per-request load shed at the edge, is the remaining explanation. Every
-egress from this host lands on `PS-AMS` regardless of IP family, so the hypothesis
-can only be tested from another network — the cheapest check is to run `cli.js`
-from the phone that runs the app (Termux) and compare the acceptance rate.
+| IPv4 vs IPv6, and each CDN IP in turn | same rate, all via `PS-AMS` |
+| the phone's own network via a tunnel | 13/28 vs 9/28 direct — no advantage |
+| appKey / RSA pair (production vs test) | identical behaviour |
+| content-type, TLS stack, magic byte, version word | identical behaviour |
 
 ### What the app does with `1999`
 

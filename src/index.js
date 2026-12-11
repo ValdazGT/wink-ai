@@ -45,6 +45,8 @@ export {
   formatLine as formatProgress,
 } from './progress.js';
 
+export { mintGid, refreshGid, refreshGidPayload } from './gid.js';
+
 export {
   loadSettings, toOpts, parseJsonc, stripComments,
   validate as validateSettings,
