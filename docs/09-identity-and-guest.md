@@ -110,6 +110,11 @@ pool (measured 8/20, and 3/20 – 0/10 in other runs), while an id that came out
 registration is served almost always (10/10, 9/10). `mintGid()` produces one, so
 `wink-hd` registers a device on first use and keeps that id.
 
+When a delivery is refused with 1999 anyway — a device id can cool down after a
+burst — `deliverWithRetry` does not wait: it registers a fresh device and retries
+immediately, which normally succeeds (measured 1.5 s end to end). The paced retries
+only start if that fresh id is refused too.
+
 ## Practical guidance
 
 * Guest is the default and needs nothing.

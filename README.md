@@ -240,7 +240,7 @@ Only enabled operations are sent; the app starts every operation at level 0 (off
 | first poll delay | `--poll-ms` (5000 ms; 8000 in the examples above) |
 | overall timeout | `--timeout-ms` 900000 ms |
 | `error_code 29901` | treated as "not ready yet", keeps polling |
-| `error_code 1999` on delivery | the server serves an *unregistered* device id from a small pool (~40%, and 0% when fired back to back); a registered one is served ~always. `mintGid()` registers one, `deliverWithRetry` still paces the rest |
+| `error_code 1999` on delivery | the server serves an *unregistered* device id from a small pool (~40%, and 0% when fired back to back). `deliverWithRetry` answers it by registering a new device and retrying at once; only if that is refused too does it fall back to paced retries |
 | `error_code 21202` | media fetch failure by the worker (bad `source_url`) |
 
 ### Upload defaults
@@ -356,7 +356,7 @@ Full measurements are in [`docs/LIMITS.md`](docs/LIMITS.md).
 | duration, HD | no | 11.7 s and 65 s clips both returned results |
 | duration, AI超清 (level 4) | no | the app shows a 2 s free cap (`exclusive_func_duration_limit`); the API returned a 65 s result anyway |
 | file size | no | 143 MiB upload accepted, delivery returned a 132 MiB result |
-| per-device rate | yes | `error 1999` for unregistered ids; register with `mintGid()` and it is served normally |
+| per-device rate | yes | `error 1999` for unregistered ids; `mintGid()` registers one, and `deliverWithRetry` renews automatically |
 | worker reachability of `source_url` | yes | `error 21202`; upload through Wink's own storage |
 
 The `online_switch` values the app uses (`cloud_service_max_duration_config`,
