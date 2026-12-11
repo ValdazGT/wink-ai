@@ -76,11 +76,20 @@ the optional `open_degree` / `return_ext` / `sr_mode` / `denoise_level`.
 ## The `type` field
 
 `type` is the **polling type** returned by `gd5.m(task)` = `P0.getPollingType()`,
-not the `CloudType` id. For the repair family those come from hard-coded levels;
-for every other feature the polling type is `function_type` from the server's
-function catalog, **`GET /subscribe/func_list`** — that call needs no account and
-is the only reliable list of which numbers exist (see
-[18 — Standalone cloud features](18-free-features.md), which has the full table).
+not the `CloudType` id. Where that value comes from depends on the feature:
+
+* the repair family derives it from hard-coded levels (22 video / 23 photo / 124
+  / 212);
+* legacy gears set it to `CloudType.getId()` — super resolution `5`/`6`, denoise
+  `7`/`8`;
+* newer, server-configured gears copy the server's `ai_type`, which is the
+  `function_type` printed by **`GET /subscribe/func_list`** (old photo repair 174,
+  color unify 12, video defog 58). That call needs no account and is the best
+  place to look for a candidate number.
+
+The two spaces overlap, so a number can exist in both and mean different things;
+[18 — Standalone cloud features](18-free-features.md) lists the numbers that were
+verified to actually render.
 
 `VideoEditCache.getCloudType()` maps a polling type back to `CloudType` for the
 repair family:
@@ -94,15 +103,16 @@ repair family:
 | `212` | `AI_REPAIR_PRO` video, `ai_repair_algorithm_version == 1` | 46 |
 | `115` | (from 71 / 104) | — |
 
-Those numbers are *not* shared with the standalone features: `type=12` is
-色调统一, `14` is 夜景提升中档, `23` is 去频闪, `124` is 调色/去灰. Only the repair
-family routes them to `VIDEO_REPAIR`.
+The switch that produced that table only runs for tasks whose `cloudType` is 0,
+i.e. it is a repair-family fallback; the same small numbers are also used by
+standalone features (`12` 色调统一, `14` 夜景提升中档, `23` 去频闪, `124` 调色/去灰),
+and the server — not this table — decides what a number means.
 
 Other mappings seen in the switch: `5 → 5 VIDEO_SUPER`, `6 → 6`, `9 → 7
 VIDEO_DENOISE`, `14 → 9 COLOR_ENHANCE`, `19 → 20 NIGHT_VIEW`,
 `20 → 19 NIGHT_VIEW`, `22 → 14`, `23 → 14`.
 
-### Three numberings, and only one of them goes on the wire
+### Three numberings, and the wire takes one of them
 
 Three different numbers are attached to the same feature and they are easy to
 trade for each other:
@@ -112,9 +122,11 @@ trade for each other:
   `VIDEO_3D_PHOTO` 6.
 * `CloudType`'s **id** — the third argument. `AI_REPAIR` is 14, `DEFOGGING` 43,
   `CUT_OUT_SEGMENT` 44, `VIDEO_3D_PHOTO` 4.
-* The catalog's **`function_type`** — from `GET /subscribe/func_list`, which is
-  what actually goes on the wire. Old photo repair is 174 there (45 in
-  `CloudType`), video cutout is 62 (44), color unify is 12/153 (165/13).
+* The catalog's **`function_type`** — from `GET /subscribe/func_list`. This is
+  neither of the above and is the wire type only for the newer gears that take
+  their polling type from server data (old photo repair 174, color unify 12); the
+  legacy gears ignore it (super resolution is `CloudType` id 6, although the
+  catalog prints 6 for 3D照片).
 
 For the repair family the polling type is a fourth thing again: `AI_REPAIR` is one
 `CloudType` covering both media kinds and its page sets the polling type to `22`
