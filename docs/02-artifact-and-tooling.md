@@ -106,16 +106,40 @@ addresses must be offset by `+0x100000`** when calling Ghidra tools. Keep this i
 mind everywhere: the document quotes file/virtual addresses as they appear in
 `objdump` (`0xceb0`), while Ghidra shows `0x10ceb0` for the same function.
 
-### Notes on the emulator attempt
+### The emulator does work
 
-An Android emulator was set up (`sdkmanager`, `avdmanager`, x86_64 and arm64
-Android 33 images) to run the app directly. It does not work:
+The app is arm64-only, so the emulator needs an ARM translator. What runs it:
 
-* `arm64-v8a` image → `Avd's CPU Architecture 'arm64' is not supported by the
-  QEMU2 emulator on x86_64 host`, and after patching the launcher check,
-  `QEMU2 emulator does not support arm64 CPU architecture` from the engine itself.
-* `x86_64` image → Android 33 AOSP has no ARM translation
-  (`ro.dalvik.vm.native.bridge=0`, no `libndk_translation`/`libhoudini`), so the
-  arm64-only APK cannot be installed.
+* image `system-images;android-32;google_apis;x86_64` — API 32 (Android 12L)
+  google_apis ships `libndk_translation.so`; API 33 dropped it and API 30 is below
+  the app's `minSdk` 32.
+* the arm64 split (`split_config.arm64_v8a`) still installs and runs through the
+  translator; install base + `split_config.arm64_v8a` + `split_config.xxhdpi`.
+* `/dev/kvm` must be present; boot takes ~90 s on a 720×1280 AVD.
 
-Consequently, the tools above (static analysis + live HTTP) are the whole method.
+Driving the UI from a script is the slow part. `adb shell uiautomator dump` is the
+only reliable eye — screenshots are useless for machine decisions here, and a
+*stale* dump silently makes every tap land on the previous screen, so always dump
+immediately before tapping (`/tmp/tap2.sh` in the working notes does dump → parse
+→ tap in one go).
+
+### Tracing the app's HTTP traffic
+
+* The API the app talks to is Retrofit over an **obfuscated** okhttp copy:
+  `defpackage.pbj` = `Request`, `pbj$a` = builder, `f7h` = `OkHttpClient`,
+  `tbj` = `RequestBody`, `h84` = `okio.Buffer`. The unrenamed names
+  (`okhttp3.Request$Builder`) do not resolve on device — classes live in the
+  *default* package, so `Java.use('f7h')`, not `Java.use('defpackage.f7h')`.
+* Do **not** try to hook the Retrofit interface method (`zhm.n` for
+  `/meitu_ai/delivery`). Frida reports `[ok] zhm.n 1` and then never fires: an
+  interface method has no implementation to replace. Hook a concrete layer — the
+  app's own request helper (`k7h.b(String, byte[])`) catches most calls, or
+  `f7h.a(pbj)` catches everything that goes through the vesdk client.
+* Attach (`frida -U -p <pid>`) suspends the app's threads and the UI stops
+  responding to `input tap`, which looks exactly like "the feature does nothing".
+  Use spawn (`frida -U -f com.meitu.wink -l hook.js`) instead; then taps work and
+  requests appear in the log.
+* `logcat` is worth grepping alongside: `MtccAttribution buildHeadInfoForDelivery`
+  prints the mtcc attribution JSON of the delivery call, and the VIP/subscription
+  SDK logs paywall decisions (`is_vip`, `client_country_code`) that explain a
+  render that never starts.

@@ -92,6 +92,21 @@ Other mappings seen in the switch: `5 → 5 VIDEO_SUPER`, `6 → 6`, `9 → 7
 VIDEO_DENOISE`, `14 → 9 COLOR_ENHANCE`, `19 → 20 NIGHT_VIEW`,
 `20 → 19 NIGHT_VIEW`, `22 → 14`, `23 → 14`.
 
+### Why the same number means two things
+
+`CloudType`'s constructor is `new CloudType(name, ordinal, id, protocol)` — the
+**third** argument is the id, the second is only the enum ordinal, and the two
+agree often enough to be confused. `AI_REPAIR` is ordinal 15 but id 14;
+`DEFOGGING` is ordinal 47 but id 43; `CUT_OUT_SEGMENT` is 49/44; `VIDEO_3D_PHOTO`
+is 6/4. Reading the ordinal as the id gives a plausible-looking but wrong `type`
+(`4` for 3D photo happens to be the id too, `44` for cut out is the id, not the
+ordinal 49).
+
+For the standalone features `pollingType == CloudType.getId()`, so the id is the
+right value; only the repair family overrides it — `AI_REPAIR` is a single
+`CloudType` covering both media kinds, and its page sets the polling type to `22`
+(video) or `23` (photo) explicitly, which is why `14` never appears on the wire.
+
 ## `quality_ai_params`
 
 `buildQualityAiParamsForDelivery`:

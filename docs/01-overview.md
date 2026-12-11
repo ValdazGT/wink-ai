@@ -95,10 +95,13 @@ Detailed numbers are in [10 — Limits](LIMITS.md) and [11 — Experiments](11-e
 * The analytics `gid` token protocol in `src/gid.js` produces a well-formed request
   that the server rejects for guests; it is documented but unused. See
   [12 — Analytics protocol](12-analytics-ugtr-protocol.md).
-* The app was never run. It ships `arm64-v8a` only, which cannot execute on an
-  x86_64 Android emulator (no ARM translation in the AOSP x86_64 images) and the
-  arm64 image is refused by the emulator on an x86_64 host. Every conclusion is
-  therefore from static analysis + live HTTP experiments.
+* The app **does** run in an emulator, via ARM translation: an API 32
+  `google_apis;x86_64` image ships `libndk_translation.so`, and the arm64 splits
+  install on top of it. That is how the delivery payloads in
+  [09](09-identity-and-guest.md) and [12](12-analytics-ugtr-protocol.md) were
+  captured, and the setup plus its two traps (attach freezes the UI, and the
+  Retrofit *interface* cannot be hooked) are written down in
+  [02 — Artifact and tooling](02-artifact-and-tooling.md).
 
 ## Repository layout
 
