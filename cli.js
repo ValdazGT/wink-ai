@@ -4,6 +4,9 @@ import { VesdkClient } from './src/api.js';
 import { buildDelivery } from './src/delivery.js';
 import { sign } from './src/sig.js';
 import { mintGid } from './src/gid.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { processVideo, download } from './src/hd.js';
 import { watch, formatLine, snapshot } from './src/progress.js';
 import { uploadFile, defaultUploadType } from './src/upload.js';
@@ -107,18 +110,39 @@ function buildOpts(cli) {
 }
 
 // The server serves unregistered numeric ids from a small pool (frequent 1999),
-// so when no gid is configured we register one and use that instead.
+// so when no gid is configured we register one and keep it for later runs.
+// Registering on every invocation would create a new device each time.
+const GID_CACHE = path.join(os.homedir(), '.wink-hd', 'gid');
+
+function cachedGid() {
+  try { return fs.readFileSync(GID_CACHE, 'utf8').trim() || null; } catch { return null; }
+}
+
+function cacheGid(gid) {
+  try {
+    fs.mkdirSync(path.dirname(GID_CACHE), { recursive: true });
+    fs.writeFileSync(GID_CACHE, gid + '\n', { mode: 0o600 });
+  } catch { /* best effort; the render still works without a cache */ }
+}
+
 async function clientOf(opts) {
   let gid = opts.gid;
+  let source = gid ? 'configured' : '';
+  if (!gid) {
+    gid = cachedGid();
+    if (gid) source = 'cached';
+  }
   if (!gid) {
     const minted = await mintGid();
     if (minted) {
       gid = minted.gid;
-      if (!opts.json) console.error(`gid        : ${gid} (registered just now)`);
+      source = 'registered just now';
+      cacheGid(gid);
     } else if (!opts.json) {
       console.error('gid        : registration failed, falling back to a random id');
     }
   }
+  if (gid && !opts.json) console.error(`gid        : ${gid} (${source})`);
   return new VesdkClient({
     gid, token: opts.token, signId: opts.signId, clientId: opts.clientId,
   });
@@ -159,7 +183,10 @@ async function main() {
   if (!cmd || cli.help) { usage(); process.exit(cmd ? 0 : 1); }
 
   const { opts, settingsPath } = buildOpts(cli);
-  const client = await clientOf(opts);
+  // Created on demand: registering a gid costs a request, so commands that do not
+  // talk to the render API (sign, settings, upload) must not trigger it.
+  let clientP = null;
+  const client = () => (clientP || (clientP = clientOf(opts)));
 
   if (cmd === 'sign') {
     if (!pos[1]) { usage(); process.exit(1); }
@@ -173,12 +200,12 @@ async function main() {
     return;
   }
 
-  if (cmd === 'quality_init') { const r = await client.qualityInit(); return print(r, opts); }
-  if (cmd === 'func_list') { const r = await client.funcList(); return print(r, opts); }
-  if (cmd === 'online_switch') { const r = await client.onlineSwitch(); return print(r, opts); }
+  if (cmd === 'quality_init') { const r = await (await client()).qualityInit(); return print(r, opts); }
+  if (cmd === 'func_list') { const r = await (await client()).funcList(); return print(r, opts); }
+  if (cmd === 'online_switch') { const r = await (await client()).onlineSwitch(); return print(r, opts); }
   if (cmd === 'query') {
     if (!pos[1]) { usage(); process.exit(1); }
-    const r = await client.query(pos[1]);
+    const r = await (await client()).query(pos[1]);
     return print(r, opts);
   }
 
@@ -186,12 +213,12 @@ async function main() {
     const msgId = pos[1];
     if (!msgId) { usage(); process.exit(1); }
     if (opts.dryRun) {
-      const q = await client.query(msgId);
+      const q = await (await client()).query(msgId);
       const body = JSON.parse(q.body);
       console.log(JSON.stringify(snapshot(body.response, opts.predictElapsed), null, 2));
       return;
     }
-    const res = await watch(client, msgId, {
+    const res = await watch(await client(), msgId, {
       pollMs: opts.pollMs, timeoutMs: opts.timeoutMs,
       predictElapsed: opts.predictElapsed,
       onProgress: (snap, raw, n) => {
@@ -223,7 +250,7 @@ async function main() {
     if (!url) { console.error('no source url'); process.exit(1); }
     const fields = buildDelivery(scenario, url, deliveryOptsOf(opts));
     if (opts.dryRun) return dryRun(opts, settingsPath, { action: 'delivery', fields });
-    const r = await client.delivery(fields);
+    const r = await (await client()).delivery(fields);
     if (!opts.json) console.error('body: ' + JSON.stringify(fields));
     return print(r, opts);
   }
@@ -249,7 +276,7 @@ async function main() {
     }
     if (!sourceUrl) { console.error('no source url'); process.exit(1); }
 
-    const res = await processVideo(client, sourceUrl, Object.assign({}, dOpts, {
+    const res = await processVideo(await client(), sourceUrl, Object.assign({}, dOpts, {
       pollMs: opts.pollMs, timeoutMs: opts.timeoutMs, retries: opts.retries,
       rotateGid: opts.rotateGid,
       onProgress: opts.json ? null : (p, n) => {
