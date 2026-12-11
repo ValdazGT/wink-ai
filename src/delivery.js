@@ -63,7 +63,9 @@ function buildOperations(ops, { video = true, openDegree = null, aiRepair = true
 }
 
 /**
- * @param {'ai_repair'|'pro'|'quality_hd'} scenario
+ * @param {'ai_repair'|'pro'|'quality_hd'|'plain'} scenario - `plain` sends only the
+ *   wire type, source and media descriptor, which is what the standalone cloud
+ *   features (color enhance, defogging, ai draw, super, denoise, ...) expect.
  * @returns {Record<string, string>} form fields for /meitu_ai/delivery.
  */
 function buildDelivery(scenario, sourceUrl, opts = {}) {
@@ -91,6 +93,19 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
       ext_params,
       j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
+  }
+  if (scenario === 'plain') {
+    // `type` is the polling type from CloudType; see docs/18-free-features.md.
+    if (!opts.type) throw new Error('scenario "plain" needs opts.type (the polling type)');
+    const fields = {
+      type: String(opts.type),
+      source_url: sourceUrl,
+      media_info: opts.mediaInfo || '{}',
+      j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
+    };
+    // Extra form fields (the Retrofit @nt8 map), e.g. formula_style or sr_mode.
+    for (const [k, v] of Object.entries(opts.params || {})) if (v != null) fields[k] = String(v);
+    return fields;
   }
   // quality_hd goes through the classic VIDEO_REPAIR engine (polling type 1).
   return {

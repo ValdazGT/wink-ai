@@ -60,7 +60,7 @@ const LEVEL_RANGE = {
   quality: [1, 4], super: [1, 3], denoise: [1, 3],
   color: [1, 1], night: [1, 2], frames: [1, 1], shake: [1, 3],
 };
-const SCENARIOS = ['ai_repair', 'pro', 'quality_hd'];
+const SCENARIOS = ['ai_repair', 'pro', 'quality_hd', 'plain'];
 const UPLOAD_TYPES = ['vesdk-wink-video', 'vesdk-wink-photo', 'vesdk-video', 'vesdk-photo'];
 const UPLOAD_PROVIDERS = ['qiniu', 'oss'];
 

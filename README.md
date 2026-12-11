@@ -396,6 +396,7 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 | [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
 | [16 Progress](docs/16-progress.md) | what the server exposes while a task runs |
 | [17 HD video pipeline](docs/17-hd-video-pipeline.md) | the app's chain from HD tap to result, and where 1999 comes from |
+| [18 Standalone cloud features](docs/18-free-features.md) | the other render types and which work without an account |
 
 ## Disclaimer
 

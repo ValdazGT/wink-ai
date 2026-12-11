@@ -44,7 +44,7 @@ options:
   --level <n>           quality level 1..4 -> polling 1/11/13/54
   --open-degree <n>     only applied to quality level 3
   --photo               photo pipeline (type 23) instead of video (22)
-  --scenario <s>        ai_repair | pro | quality_hd
+  --scenario <s>        ai_repair | pro | quality_hd | plain (needs --type)
   --type <n>            force the wire type
   --upload-type <t>     vesdk-wink-video | vesdk-wink-photo | vesdk-video | vesdk-photo
   --provider <p>        qiniu | oss

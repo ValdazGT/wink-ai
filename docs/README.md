@@ -24,6 +24,7 @@ Read in order for the complete picture, or jump to a topic.
 | 15 | [HD for images and videos](15-images-and-videos.md) | the two media paths, side by side, with CLI and module examples |
 | 16 | [Watching render progress](16-progress.md) | what the server exposes, the app's ETA formula, batch polling |
 | 17 | [The app's HD video pipeline](17-hd-video-pipeline.md) | the chain, the pre-upload re-encode, the cover, and how 1999 surfaces |
+| 18 | [Standalone cloud features](18-free-features.md) | the other render types (color enhance/unify, defogging, AI draw, super, denoise, face advanced) and which run without an account |
 
 ## TL;DR
 
