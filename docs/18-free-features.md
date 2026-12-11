@@ -47,13 +47,43 @@ what came back.
 |---|---|---|---|
 | AI repair (HD) | 22 / 23 | `quality_ai_params` | see [17](17-hd-video-pipeline.md) |
 | 分辨率修复 / AI 超清 (photo) | **6** | `sr_mode` 1–4 | 1024×1536 → 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
+| 分辨率修复 1080P (video) | **4** | `sr_mode`, video media fields | MP4 |
 | 老照片修复 | **174** | — (`workflow_params` optional) | JPEG, same size as source |
 | 色调统一 (color unify) | **12** | — | JPEG, 3.33× upscale |
 | 色彩增强 | **11** | — | JPEG |
 | 夜景提升 中档 | **14** | — | JPEG |
 | 噪点消除 低档 | **8** | — | JPEG |
-| 去频闪 | 23 | — | type accepted, queue was saturated during the tests |
-| 视频除雾 | 58 | — | same |
+| 视频抠像 (cut out) | **44** | video media fields | MP4 |
+| 去频闪 | 23 | video media fields | type accepted, queue refused at test time |
+| 视频除雾 | 58 | video media fields | same |
+
+## Video features need the video media fields
+
+A video delivery that omits them is accepted and then **parked forever** — the
+same silent failure as a wrong `type`. The map is `CloudTask.W()` and it goes into
+the extra form fields, not into `media_info`:
+
+| field | source |
+|---|---|
+| `width`, `height` | stream size |
+| `duration` | milliseconds |
+| `fps` | `y5e.b(frameRate)` |
+| `frames` | duration × fps |
+| `size` | file bytes |
+| `orientation_tag` | container/EXIF rotation |
+
+`type 44` (cut out) went from "parked, never dispatched" to a finished MP4 purely
+by adding these five fields to a request that already had `width`/`height`/`size`.
+Photos use the shorter `CloudTask.V()` set: `width`, `height`, `size` (plus
+`max_width`/`max_height`), and the photo features above do not even need that.
+
+## Cut out is a video feature
+
+`HumanCutoutCloudTaskTaskHelper.a(VideoClip)` builds
+`new CloudTask(CloudType.CUT_OUT_SEGMENT, 1, …, videoClip, …)` and never calls
+`setPollingType`, so the wire type is `CUT_OUT_SEGMENT.getId()` = 44 and the input
+must be a clip. Sending a photo to 44 is what produced the earlier
+`UNSUPORT_FORMAT` park: the gear is 视频抠像, not image matting.
 
 `sr_mode` is `cloudTask.i` and is also written to `cloudLevel`; it selects the
 super-resolution gear, so a photo can be taken straight to 4K–8K from the API even
@@ -66,16 +96,14 @@ string is a JSON blob with `width`/`height` instead of a URL, so parse defensive
 
 | feature | `type` tried | what the server says | reading |
 |---|---|---|---|
-| 分辨率修复 1080P (video gear) | 4 | `23201 UNSUPORT_FORMAT` | 4 is the *video* gear of the same module and rejects a photo; the photo gear is 6 |
-| AI超清-图片 | 32 | `23205 UNSUPORT_FORMAT` | a newer gear that wants more than `sr_mode`/`width`/`height`/`size`; nothing further identified |
-| 视频抠像 / 自动抠像 | 62 | `base_model_name不能为空`, then `story_info不能为空` | the validation chain belongs to a story/image-to-video algorithm, not matting — 62 is not the cutout gear on the wire |
+| AI超清-图片 | 32 | `23205 UNSUPORT_FORMAT` | wants something beyond `sr_mode` + the media fields; not identified |
+| 自动抠像 (the other gear) | 62 | `base_model_name不能为空`, then `story_info不能为空` | neither string exists in any dex of this build, so the app never sends them: 62 is not a gear this version can drive |
 | AI绘画 | 33 | parked | needs a drawing-style material |
-| AI图生视频 | 44, 45 | parked | these are the numbers `CloudType` 44/45 happen to share; they need prompt/story media |
-| 3D照片 | 6, 25 | 6 renders super resolution instead; 25 not tried | its extra fields come from a material bundle (below), and the delivery number is still unidentified |
+| 3D照片 | 6, 25 | 6 renders super resolution instead | its extra fields come from a material bundle (below); the delivery number is still unidentified |
+| 老照片 gear 2 | 174 | works | both 69201 and 69202 report 174 |
 
-Note how `CloudType`'s own ids for cutout (44) and old photo (45) are *not*
-delivery types: 174 is what old photo repair answers to, 44/45 are image-to-video
-gears, and the cutout gear is still unidentified.
+`CloudType`'s own id for old photo repair (45) is *not* a delivery type — 174 is
+what the server answers to, and 45 is an image-to-video gear.
 
 ## Material-driven features
 
