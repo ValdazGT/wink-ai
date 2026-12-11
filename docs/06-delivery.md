@@ -76,8 +76,14 @@ the optional `open_degree` / `return_ext` / `sr_mode` / `denoise_level`.
 ## The `type` field
 
 `type` is the **polling type** returned by `gd5.m(task)` = `P0.getPollingType()`,
-not the `CloudType` id. `VideoEditCache.getCloudType()` maps polling type to
-`CloudType`:
+not the `CloudType` id. For the repair family those come from hard-coded levels;
+for every other feature the polling type is `function_type` from the server's
+function catalog, **`GET /subscribe/func_list`** — that call needs no account and
+is the only reliable list of which numbers exist (see
+[18 — Standalone cloud features](18-free-features.md), which has the full table).
+
+`VideoEditCache.getCloudType()` maps a polling type back to `CloudType` for the
+repair family:
 
 | polling type | CloudType | id |
 |---|---|---|
@@ -88,23 +94,30 @@ not the `CloudType` id. `VideoEditCache.getCloudType()` maps polling type to
 | `212` | `AI_REPAIR_PRO` video, `ai_repair_algorithm_version == 1` | 46 |
 | `115` | (from 71 / 104) | — |
 
+Those numbers are *not* shared with the standalone features: `type=12` is
+色调统一, `14` is 夜景提升中档, `23` is 去频闪, `124` is 调色/去灰. Only the repair
+family routes them to `VIDEO_REPAIR`.
+
 Other mappings seen in the switch: `5 → 5 VIDEO_SUPER`, `6 → 6`, `9 → 7
 VIDEO_DENOISE`, `14 → 9 COLOR_ENHANCE`, `19 → 20 NIGHT_VIEW`,
 `20 → 19 NIGHT_VIEW`, `22 → 14`, `23 → 14`.
 
-### Why the same number means two things
+### Three numberings, and only one of them goes on the wire
 
-`CloudType`'s constructor is `new CloudType(name, ordinal, id, protocol)` — the
-**third** argument is the id, the second is only the enum ordinal, and the two
-agree often enough to be confused. `AI_REPAIR` is ordinal 15 but id 14;
-`DEFOGGING` is ordinal 47 but id 43; `CUT_OUT_SEGMENT` is 49/44; `VIDEO_3D_PHOTO`
-is 6/4. Reading the ordinal as the id gives a plausible-looking but wrong `type`
-(`4` for 3D photo happens to be the id too, `44` for cut out is the id, not the
-ordinal 49).
+Three different numbers are attached to the same feature and they are easy to
+trade for each other:
 
-For the standalone features `pollingType == CloudType.getId()`, so the id is the
-right value; only the repair family overrides it — `AI_REPAIR` is a single
-`CloudType` covering both media kinds, and its page sets the polling type to `22`
+* `CloudType`'s **ordinal** — `new CloudType(name, ordinal, id, protocol)`'s second
+  argument. `AI_REPAIR` is ordinal 15, `DEFOGGING` 47, `CUT_OUT_SEGMENT` 49,
+  `VIDEO_3D_PHOTO` 6.
+* `CloudType`'s **id** — the third argument. `AI_REPAIR` is 14, `DEFOGGING` 43,
+  `CUT_OUT_SEGMENT` 44, `VIDEO_3D_PHOTO` 4.
+* The catalog's **`function_type`** — from `GET /subscribe/func_list`, which is
+  what actually goes on the wire. Old photo repair is 174 there (45 in
+  `CloudType`), video cutout is 62 (44), color unify is 12/153 (165/13).
+
+For the repair family the polling type is a fourth thing again: `AI_REPAIR` is one
+`CloudType` covering both media kinds and its page sets the polling type to `22`
 (video) or `23` (photo) explicitly, which is why `14` never appears on the wire.
 
 ## `quality_ai_params`
