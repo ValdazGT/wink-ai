@@ -71,7 +71,7 @@ Key parts of `settings.json`:
 | key | default | meaning |
 |---|---|---|
 | `operations[]` | `[{kind:"quality",level:1}]` | enabled operations (table below) |
-| `scenario` | `"ai_repair"` | `ai_repair` / `pro` / `quality_hd` |
+| `scenario` | `"ai_repair"` | `ai_repair` / `pro` / `quality_hd` / `plain` (needs `--type`) |
 | `video` | `true` | `true` → type 22, `false` → photo type 23 |
 | `open_degree` | `null` | strength for quality level 3 |
 | `media_info` / `j420_trans` | `"{}"` / `0` | delivery fields |
@@ -120,7 +120,7 @@ Options:
 | `--open-degree <n>` | only applied to quality level 3 |
 | `--photo` | photo pipeline (`type=23`) instead of video (`22`) |
 | `--token <t>` | account `Access-Token` (optional; it is signed too) |
-| `--scenario <s>` | `ai_repair` (default) · `pro` · `quality_hd` |
+| `--scenario <s>` | `ai_repair` (default) · `pro` · `quality_hd` · `plain` (with `--type`) |
 | `--out <file>` | download the result |
 | `--poll-ms` / `--timeout-ms` / `--retries` | polling and retry tuning |
 | `--sign-id` / `--client-id` | override the signing / request client id |
