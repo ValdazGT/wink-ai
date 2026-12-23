@@ -12,7 +12,7 @@ when called without arguments.
 
 | file | what it shows |
 |---|---|
-| [render-options.mjs](render-options.mjs) | the settings.json-shaped options object, and how feature/gear/params resolve into a delivery body — no network call |
+| [render-options.mjs](render-options.mjs) | the settings.json-shaped options object, and how feature/gear/params resolve into a delivery body, with no network call |
 | [feature-photo.mjs](feature-photo.mjs) | one named photo feature end to end (`render` + download) |
 | [feature-video.mjs](feature-video.mjs) | one named video feature end to end; media fields are read from the clip |
 | [hd-image.mjs](hd-image.mjs) | classic HD / AI repair for a photo with an operations object |

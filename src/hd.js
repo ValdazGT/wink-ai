@@ -17,7 +17,7 @@ const PENDING = new Set([0, 29901]);
  * 1999 is the render queue's way of saying the caller is not a device it knows:
  * an unregistered `gid` is served from a small pool, a registered one almost
  * always. So the first response to 1999 is to register a fresh device and retry
- * at once — no wait, because a new id is usually accepted immediately. Only if
+ * at once, without waiting, because a new id is usually accepted immediately. Only if
  * that is refused too does the request fall back to pacing: a new random id per
  * attempt, 1s apart at first so a short burst can slip through, then widening so
  * a genuinely saturated endpoint is not hammered.

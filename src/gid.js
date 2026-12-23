@@ -2,8 +2,8 @@
 // first launch.
 //
 // Two calls, in order:
-//   refreshGid()    POST {host}/refresh_gid    -> issues the `gid`
-//   fetchGidToken() POST {host}/token/refresh  -> issues the `Gnum-Token`
+//   refreshGid()      POST {host}/refresh_gid   -> issues the `gid`
+//   fetchGidToken()   POST {host}/token/refresh -> issues the `Gnum-Token`
 //
 // `mintGid()` is on the delivery path: `deliverWithRetry` calls it after a 1999
 // refusal so the next attempt uses a registered device. A gid issued this way is
@@ -16,13 +16,13 @@ import crypto from 'node:crypto';
 // (teemo_app_key / _app_password / _rsa_key, ids 0x7f140fe2..0x7f140fe4) and is
 // what n0p.c() reads in a normal build; the second (0x7f140fe6..0x7f140fe8) is the
 // teemo_test_* set selected only in test mode. Do not cross them.
-const APP_KEY_HEX = '844506C7C008CF1B';          // 0x7f140fe2, production
+const APP_KEY_HEX = '844506C7C008CF1B'; // 0x7f140fe2, production
 const RSA_KEY_B64 = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCIG21isWaUasAwETI38MyRC6mSW4iibBzBD08Pco3Kz/4f+bP39zLT7NACtVtQ3C1L20g99r2OStlcPrzWs76GnjR6ypsMNh8SxWI4w72IEuyF4yoaQKHYNmiQDApM8IlkPIdEN8NptVLNkKk5XyVj/cP/KCzRy0Ig4qbak5VFgQIDAQAB';
 
 // Test pair, kept so a test-mode run can be reproduced.
-const APP_KEY_TEST_HEX = '9D035E4CECA879DB';     // 0x7f140fe6
+const APP_KEY_TEST_HEX = '9D035E4CECA879DB'; // 0x7f140fe6
 const RSA_KEY_TEST_B64 = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCc3UgZUuqsHpZQ4uburoqlemeDmgwowXdaAhBvmn0UhTfA+bwP4HnCuCgx6FOVDHroq0oyKShNX3/aspk+6tUQXQMG4EN0KGI1gG5TZCPTnup7Xt43jnjYDWAu2SpYcrcxmCm/4/PMcPB+9Rj7uc/4DSStHBbEqV4OnWmmEHscXQIDAQAB';
-const APP_KEY = Buffer.from(APP_KEY_HEX, 'hex');           // 8 bytes
+const APP_KEY = Buffer.from(APP_KEY_HEX, 'hex'); // 8 bytes
 const APP_KEY_TEST = Buffer.from(APP_KEY_TEST_HEX, 'hex');
 const RSA_PUB = crypto.createPublicKey({
   key: Buffer.from(RSA_KEY_B64, 'base64'),
@@ -67,8 +67,8 @@ function frameHeader(ver, appKey, ts, md5, aesKey, rsaBlob) {
  *   needed to decrypt the response.
  */
 function buildRequest(deviceInfo, opts = {}) {
-  const aesKey = Buffer.from(randomHex(16), 'hex');  // tro.this.b, RSA-encrypted
-  const aesIv = Buffer.from(randomHex(16), 'hex');   // tro.this.f, sent in clear
+  const aesKey = Buffer.from(randomHex(16), 'hex'); // tro.this.b, RSA-encrypted
+  const aesIv = Buffer.from(randomHex(16), 'hex'); // tro.this.f, sent in clear
 
   const json = Buffer.from(JSON.stringify(deviceInfo), 'utf8');
   const cipher = crypto.createCipheriv('aes-128-cbc', aesKey, aesIv);

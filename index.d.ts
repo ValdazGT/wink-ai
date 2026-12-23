@@ -1,4 +1,4 @@
-// wink-hd — type declarations.
+// Type declarations for wink-hd.
 
 /** A parsed { status, body } response, `json` is the parsed body when possible. */
 export interface HttpResponse<T = any> {

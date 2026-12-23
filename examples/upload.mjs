@@ -23,11 +23,11 @@ if (!fs.existsSync(input)) {
 const hd = new WinkHD();
 const up = await hd.upload(input);
 
-console.log('input      :', input);
-console.log('url        :', up.url);
-console.log('storage    :', up.storage);
-console.log('policy     :', JSON.stringify({
+console.log('input:', input);
+console.log('url:', up.url);
+console.log('storage:', up.storage);
+console.log('policy:', JSON.stringify({
   type: up.policy && up.policy.type,
   order: up.policy && up.policy.order,
 }));
-console.log('response   :', JSON.stringify(up.response).slice(0, 200));
+console.log('response:', JSON.stringify(up.response).slice(0, 200));

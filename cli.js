@@ -18,7 +18,7 @@ const { loadSettings, toOpts, validate } = settingsLib;
 const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
 
 function usage() {
-  console.log(`wink-hd — vesdk.meitu.com client (HD / AI repair / standalone features)
+  console.log(`wink-hd - vesdk.meitu.com client (HD / AI repair / standalone features)
 
 usage:
   node cli.js hd-file [path]              upload the file via Wink's own storage,
@@ -154,10 +154,10 @@ async function clientOf(opts) {
       source = 'registered just now';
       cacheGid(gid);
     } else if (!opts.json) {
-      console.error('gid        : registration failed, falling back to a random id');
+      console.error('gid: registration failed, falling back to a random id');
     }
   }
-  if (gid && !opts.json) console.error(`gid        : ${gid} (${source})`);
+  if (gid && !opts.json) console.error(`gid: ${gid} (${source})`);
   return new VesdkClient({
     gid, token: opts.token, signId: opts.signId, clientId: opts.clientId,
   });
@@ -255,8 +255,8 @@ async function main() {
       },
     });
     if (!opts.json) {
-      console.log('result     : ' + res.result.media_data);
-      if (res.result.media_profiles) console.log('profile    : ' + JSON.stringify(res.result.media_profiles));
+      console.log('result: ' + res.result.media_data);
+      if (res.result.media_profiles) console.log('profile: ' + JSON.stringify(res.result.media_profiles));
     } else {
       console.log(JSON.stringify(res));
     }
@@ -313,7 +313,7 @@ async function main() {
     if (file) {
       const up = await uploadFile(file, uploadOptsOf(opts, file));
       sourceUrl = up.url;
-      if (!opts.json) console.log('uploaded   : ' + up.url);
+      if (!opts.json) console.log('uploaded: ' + up.url);
     }
     if (!sourceUrl) { console.error('no source url'); process.exit(1); }
 
@@ -322,7 +322,7 @@ async function main() {
       rotateGid: opts.rotateGid,
       onProgress: opts.json ? null : (p, n) => {
         if (p && p.phase === 'delivery-retry') {
-          console.error(`delivery throttled (${p.code}) — retry ${p.attempt}, gid=${p.gid}, wait ${p.waitMs}ms`);
+          console.error(`delivery throttled (${p.code}), retry ${p.attempt}, gid=${p.gid}, wait ${p.waitMs}ms`);
         } else if (p) {
           const ec = p.error_code;
           const alg = p.duration && p.duration.alg_process_time;
@@ -331,12 +331,12 @@ async function main() {
       },
     }));
     if (opts.json) { console.log(JSON.stringify(res)); return; }
-    console.log('msg_id     : ' + res.msgId);
-    console.log('result url : ' + res.result.media_data);
-    if (res.result.media_profiles) console.log('profile    : ' + JSON.stringify(res.result.media_profiles));
+    console.log('msg_id: ' + res.msgId);
+    console.log('result url: ' + res.result.media_data);
+    if (res.result.media_profiles) console.log('profile: ' + JSON.stringify(res.result.media_profiles));
     if (opts.download !== false && opts.out) {
       const bytes = await download(res.result.media_data, opts.out);
-      console.log('saved      : ' + opts.out + ' (' + bytes + ' bytes)');
+      console.log('saved: ' + opts.out + ' (' + bytes + ' bytes)');
     }
     return;
   }

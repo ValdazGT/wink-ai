@@ -137,7 +137,7 @@ function validate(settings) {
     if (settings[k] != null && !Number.isInteger(Number(settings[k]))) errors.push(`${k} must be an integer`);
   }
   if (settings.gid != null && String(settings.gid) !== '' && !/^\d+$/.test(String(settings.gid))) {
-    errors.push(`gid must be a numeric string (got ${JSON.stringify(settings.gid)}) — the server rejects non-numeric ids`);
+    errors.push(`gid must be a numeric string (got ${JSON.stringify(settings.gid)}) - the server rejects non-numeric ids`);
   }
   return errors;
 }

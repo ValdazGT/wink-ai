@@ -74,7 +74,7 @@ function formatLine(snap, n) {
   if (snap.remainingMs) parts.push(`left ${Math.round(snap.remainingMs / 1000)}s`);
   if (snap.elapsedMs) parts.push(`alg ${Math.round(snap.elapsedMs / 1000)}s`);
   if (snap.stages.length) parts.push(`stages ${snap.stages.join('+')}`);
-  return parts.join('  ');
+  return parts.join(' ');
 }
 
 /**

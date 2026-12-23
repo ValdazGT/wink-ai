@@ -27,7 +27,7 @@ function isVideoFile(file) { return !!file && VIDEO_EXT.test(String(file)); }
 /**
  * Picks the upload policy key for a file. The policy carries a MIME allowlist,
  * so sending an image through the video policy is rejected with
- * "MIME type not allowed" — hence the extension check.
+ * "MIME type not allowed", hence the extension check.
  *
  * @param {string} [file]
  * @param {boolean} [video] - Explicit media kind; false forces the photo policy.

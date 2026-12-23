@@ -1,7 +1,7 @@
 // High level facade over the vesdk client.
 //
 //   import { WinkHD } from 'wink-hd';
-//   const hd = new WinkHD();                 // guest device id registered lazily
+//   const hd = new WinkHD(); // guest device id registered lazily
 //   const res = await hd.render('photo.jpg', { feature: 'super-res', gear: '2k' });
 //
 // Lower level pieces stay available as methods: upload, process, delivery,

@@ -11,11 +11,11 @@ The request signer is a clean-room port of the app's native signer
 
 ```
 $ node cli.js hd-file video.mp4 --out out.mp4
-uploaded   : https://oss-vesdk-wink-priv.meitudata.com/mtlab_video/6b1a7d...mp4?k=...&t=...
-msg_id     : 98760c92-bb25-48ac-464e-r0098cc38001
-result url : https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/14939a02-...mp4
-profile    : {"media_data_width":1080,"media_data_height":1080,"media_data_fps":30,"media_data_size":26792100}
-saved      : out.mp4 (26792100 bytes)
+uploaded: https://oss-vesdk-wink-priv.meitudata.com/mtlab_video/6b1a7d...mp4?k=...&t=...
+msg_id: 98760c92-bb25-48ac-464e-r0098cc38001
+result url: https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/14939a02-...mp4
+profile: {"media_data_width":1080,"media_data_height":1080,"media_data_fps":30,"media_data_size":26792100}
+saved: out.mp4 (26792100 bytes)
 ```
 
 720×720 → **1080×1080**, 2.1 MB → 26.8 MB, ~3 minutes.

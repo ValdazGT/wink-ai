@@ -24,8 +24,8 @@ if (!Number.isInteger(level) || level < 1 || level > 4) {
   process.exit(1);
 }
 
-console.log('input      :', input);
-console.log('level      :', level);
+console.log('input:', input);
+console.log('level:', level);
 
 const res = await render(input, {
   video: false,
@@ -34,8 +34,8 @@ const res = await render(input, {
   poll_ms: 4000,
 });
 
-console.log('msg_id     :', res.msgId);
-console.log('fields     :', JSON.stringify(res.fields));
-console.log('result url :', res.result.media_data);
-console.log('profile    :', JSON.stringify(res.result.media_profiles));
-console.log(`saved      : ${res.saved} (${res.bytes} bytes)`);
+console.log('msg_id:', res.msgId);
+console.log('fields:', JSON.stringify(res.fields));
+console.log('result url:', res.result.media_data);
+console.log('profile:', JSON.stringify(res.result.media_profiles));
+console.log(`saved: ${res.saved} (${res.bytes} bytes)`);

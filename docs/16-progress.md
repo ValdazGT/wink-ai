@@ -70,8 +70,8 @@ node cli.js progress <msg_id> --dry-run
 ```
 poll 3  running  40%  eta 30s  left 18s  alg 8s  stages hd+sr
 poll 4  done  100%  eta 3s  alg 0s  stages hd_plus
-result     : https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/….mp4
-profile    : {"media_data_width":1920,"media_data_height":1080,"media_data_size":23832093}
+result: https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/….mp4
+profile: {"media_data_width":1920,"media_data_height":1080,"media_data_size":23832093}
 ```
 
 ### Module

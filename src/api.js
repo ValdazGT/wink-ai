@@ -4,8 +4,8 @@
 import { signedParams } from './sig.js';
 
 const DEFAULT_BASE = 'https://vesdk.meitu.com';
-const SIGN_ID = '6363893335161044992';  // app clientId the vesdk retrofit signs with
-const WEB_CLIENT_ID = '1189857476';     // client_id the server authorises for these routes
+const SIGN_ID = '6363893335161044992'; // app clientId the vesdk retrofit signs with
+const WEB_CLIENT_ID = '1189857476'; // client_id the server authorises for these routes
 const UA = 'okhttp/4.12.0';
 
 // Any numeric string is accepted as a guest device id. Rotating it also clears
@@ -31,7 +31,7 @@ class VesdkClient {
     this.base = opts.base || DEFAULT_BASE;
     this.clientId = opts.clientId || WEB_CLIENT_ID;
     this.signId = opts.signId || SIGN_ID;
-    this.token = opts.token || null;   // Access-Token (optional)
+    this.token = opts.token || null; // Access-Token (optional)
     // The long-standing placeholder '1234567890' is throttled permanently
     // because every copy of this client used it, so a caller that does not pin a
     // device id gets a fresh random numeric one instead.

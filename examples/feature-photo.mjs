@@ -37,9 +37,9 @@ if (info.media !== 'photo') {
   process.exit(1);
 }
 
-console.log('input      :', input);
-console.log('feature    :', info.key, `(type ${info.type})`, gear ? `gear=${gear}` : '');
-console.log('params     :', JSON.stringify(info.params));
+console.log('input:', input);
+console.log('feature:', info.key, `(type ${info.type})`, gear ? `gear=${gear}` : '');
+console.log('params:', JSON.stringify(info.params));
 
 const res = await render(input, {
   feature: info.key,
@@ -48,7 +48,7 @@ const res = await render(input, {
   poll_ms: 5000,
 });
 
-console.log('msg_id     :', res.msgId);
-console.log('fields     :', JSON.stringify(res.fields));
-console.log('result url :', res.result.media_data);
-console.log(`saved      : ${res.saved} (${res.bytes} bytes)`);
+console.log('msg_id:', res.msgId);
+console.log('fields:', JSON.stringify(res.fields));
+console.log('result url:', res.result.media_data);
+console.log(`saved: ${res.saved} (${res.bytes} bytes)`);

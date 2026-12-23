@@ -15,7 +15,7 @@ if (!msgId) {
 }
 const pollMs = Number(pollArg) > 0 ? Number(pollArg) : 5000;
 
-console.log('msg_id     :', msgId);
+console.log('msg_id:', msgId);
 
 const hd = new WinkHD();
 const res = await hd.progress(msgId, {
@@ -25,5 +25,5 @@ const res = await hd.progress(msgId, {
   },
 });
 
-console.log('result url :', res.result.media_data);
-console.log('profile    :', JSON.stringify(res.result.media_profiles));
+console.log('result url:', res.result.media_data);
+console.log('profile:', JSON.stringify(res.result.media_profiles));
