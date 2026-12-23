@@ -27,7 +27,7 @@ saved: out.mp4 (26792100 bytes)
 Node.js 18+ (uses global `fetch`). No dependencies.
 
 ```bash
-git clone https://github.com/Nixel/wink-hd.git
+git clone https://github.com/ValdazGT/wink-hd.git
 cd wink-hd
 node cli.js quality_init # smoke test: needs no account
 ```
