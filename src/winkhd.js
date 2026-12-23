@@ -1,52 +1,58 @@
-// High level facade.
+// High level facade over the vesdk client.
 //
 //   import { WinkHD } from 'wink-hd';
-//   const hd = new WinkHD();   // gid optional; a random numeric id is used
-//   const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
+//   const hd = new WinkHD();                 // guest device id registered lazily
+//   const res = await hd.render('photo.jpg', { feature: 'super-res', gear: '2k' });
 //
-// Lower level pieces are exposed as methods: upload, process, delivery, query,
-// download, sign.
+// Lower level pieces stay available as methods: upload, process, delivery,
+// query, signedParams.
 
 import { VesdkClient } from './api.js';
-import { buildDelivery, buildOperations } from './delivery.js';
+import { buildDelivery } from './delivery.js';
 import { uploadFile, uploadBuffer, requestPolicy, defaultUploadType } from './upload.js';
-import { processVideo, download, randomGid, deliverWithRetry } from './hd.js';
-import { sign, signedParams, pathOf } from './sig.js';
-import { secretFor, SECRETS, SIG_VERSION } from './secrets.js';
+import { processVideo, download } from './hd.js';
+import { sign, signedParams } from './sig.js';
+import { secretFor } from './secrets.js';
 import * as settingsLib from './settings.js';
 import * as progress from './progress.js';
+import * as features from './features.js';
+import { mediaFields } from './media.js';
 
 class WinkHD {
   /**
-   * @param {object} [opts] - VesdkClient options (gid, token, clientId, signId,
-   *   base, timeout) plus render/poll/upload defaults (scenario, video,
-   *   operations, openDegree, type, mediaInfo, j420Trans, uploadType,
-   *   uploadProvider, appVersion, pollMs, timeoutMs, retries, download, out).
-   *   Pass `{ settings: true }` to load ./settings.json first.
+   * @param {object} [opts] - flat options (gid, token, scenario, feature, ...)
+   *   and/or `settings`: true (load ./settings.json), a path, or an inline
+   *   settings object with the same shape as settings.json.
    */
   constructor(opts = {}) {
     let base = {};
     if (opts.settings) {
-      const { settings, path } = settingsLib.loadSettings(
-        typeof opts.settings === 'string' ? opts.settings : undefined);
-      const errors = settingsLib.validate(settings);
-      if (errors.length) throw new Error(`settings.json invalid: ${errors.join('; ')}`);
-      base = settingsLib.toOpts(settings);
-      this.settingsPath = path;
+      const loaded = typeof opts.settings === 'object'
+        ? { settings: opts.settings, path: null, found: true }
+        : settingsLib.loadSettings(typeof opts.settings === 'string' ? opts.settings : undefined);
+      const errors = settingsLib.validate(loaded.settings || {});
+      if (errors.length) throw new Error(`settings invalid: ${errors.join('; ')}`);
+      base = settingsLib.toOpts(loaded.settings || {});
+      this.settingsPath = loaded.path;
+      this.settings = loaded.settings;
     }
-    this.opts = Object.assign({}, base, opts);
+    const rest = Object.assign({}, opts);
+    delete rest.settings;
+    this.opts = features.applyFeature(Object.assign({}, base, settingsLib.normalizeOptions(rest)));
     this.client = new VesdkClient(this.opts);
   }
 
   get gid() { return this.client.gid; }
   setGid(gid) { this.client.setGid(gid); return this; }
 
-  // Low level passthroughs.
+  // Signing helpers.
 
   sign(path, values, tsMs) { return sign(path, values, this.opts.signId || undefined, tsMs); }
   signedParams(urlPath, params, extra) { return signedParams(urlPath, params, this.opts.signId, extra); }
   static sign(path, values, clientId, tsMs) { return sign(path, values, clientId, tsMs); }
   static secretFor(clientId) { return secretFor(clientId); }
+
+  // Catalog and task queries.
 
   qualityInit() { return this.client.qualityInit().then(unwrap); }
   funcList() { return this.client.funcList().then(unwrap); }
@@ -60,15 +66,24 @@ class WinkHD {
 
   /** Build the delivery fields for a source URL without sending anything. */
   buildDelivery(sourceUrl, opts = {}) {
-    return buildDelivery(opts.scenario || this.opts.scenario || 'ai_repair', sourceUrl,
-      Object.assign({}, this._renderOpts(), opts));
+    const o = this._options(opts);
+    return buildDelivery(o.scenario || 'ai_repair', sourceUrl, o);
   }
 
   // Upload helpers.
 
-  upload(path, opts = {}) { return uploadFile(path, this._uploadOpts(path, opts)); }
-  uploadBuffer(data, opts = {}) { return uploadBuffer(data, this._uploadOpts(opts.filename, opts)); }
-  requestPolicy(opts = {}) { return requestPolicy(this._uploadOpts(null, opts)); }
+  upload(path, opts = {}) {
+    const o = this._options(opts);
+    return uploadFile(path, Object.assign({}, opts, this._uploadOpts(path, o)));
+  }
+  uploadBuffer(data, opts = {}) {
+    const o = this._options(opts);
+    return uploadBuffer(data, Object.assign({}, opts, this._uploadOpts(opts.filename, o)));
+  }
+  requestPolicy(opts = {}) {
+    const o = this._options(opts);
+    return requestPolicy(Object.assign({}, opts, this._uploadOpts(opts.filename, o)));
+  }
 
   // Orchestration.
 
@@ -76,62 +91,94 @@ class WinkHD {
    * Runs delivery and polls until the result is ready.
    *
    * @param {string} sourceUrl - Media URL the Meitu worker can fetch.
-   * @param {object} [opts]
-   * @returns {Promise<object>} { msgId, fields, result, raw }
+   * @param {object} [opts] - flat options or a settings.json-shaped object.
+   * @returns {Promise<{msgId: string, fields: object, result: object, raw: object}>}
    */
   process(sourceUrl, opts = {}) {
-    return processVideo(this.client, sourceUrl, Object.assign({}, this._renderOpts(), {
-      pollMs: this.opts.pollMs, timeoutMs: this.opts.timeoutMs,
-      retries: this.opts.retries, rotateGid: this.opts.rotateGid,
-    }, opts));
+    const o = this._options(opts);
+    return processVideo(this.client, sourceUrl, o);
   }
 
-  /** Convenience: process an already reachable URL and (optionally) download it. */
+  /** Process an already reachable URL and optionally download the result. */
   async hd(sourceUrl, opts = {}) {
-    const res = await this.process(sourceUrl, opts);
-    return this._maybeDownload(res, opts);
+    const o = this._options(opts);
+    const res = await this.process(sourceUrl, o);
+    return this._maybeDownload(res, o);
   }
 
   /** Upload a local file, then process it. */
   async hdFile(path, opts = {}) {
-    const up = await this.upload(path, opts);
-    const res = await this.process(up.url, opts);
+    const o = this._options(opts);
+    const up = await uploadFile(path, Object.assign({}, opts, this._uploadOpts(path, o)));
+    const runOpts = Object.assign({}, o, { params: this._mediaParams(path, o) });
+    const res = await processVideo(this.client, up.url, runOpts);
     res.upload = up;
-    return this._maybeDownload(res, opts);
+    return this._maybeDownload(res, runOpts);
+  }
+
+  /**
+   * One-call render. `input` is a local file path, an http(s) URL, or
+   * `{ path }` / `{ url }`. `options` uses the same shape as settings.json
+   * (scenario, feature, gear, params, operations, upload, output, poll_ms, ...)
+   * and may also use the flat camelCase option names.
+   *
+   *   await hd.render('photo.jpg', { feature: 'color-enhance' });
+   *   await hd.render('photo.jpg', { feature: 'super-res', gear: '4k' });
+   *   await hd.render({ url }, { scenario: 'plain', type: '15' });
+   */
+  async render(input, options = {}) {
+    const o = this._options(options);
+    let source = input;
+    if (source == null) {
+      if (o.inputPath) source = { path: o.inputPath };
+      else if (o.inputUrl) source = { url: o.inputUrl };
+    } else if (typeof source === 'string') {
+      source = /^https?:\/\//i.test(source) ? { url: source } : { path: source };
+    }
+    if (!source || typeof source !== 'object') {
+      throw new Error('render expects a file path, URL, or { path | url }');
+    }
+    if (source.path) return this.hdFile(source.path, o);
+    if (source.url) return this.hd(source.url, o);
+    throw new Error('render source needs path or url');
   }
 
   download(url, outPath) { return download(url, outPath); }
 
   /**
-   * Polls an existing task and reports progress. Useful to resume watching a
-   * msg_id produced elsewhere.
+   * Polls an existing task and reports progress.
    *
    * @param {string} msgId
    * @param {object} [opts] - pollMs, timeoutMs, predictElapsed, onProgress.
-   * @returns {Promise<{msgId: string, result: object, raw: object, snapshots: object[]}>}
    */
   progress(msgId, opts = {}) {
+    const o = this._options(opts);
     return progress.watch(this.client, msgId, Object.assign({
-      pollMs: this.opts.pollMs, timeoutMs: this.opts.timeoutMs,
+      pollMs: o.pollMs, timeoutMs: o.timeoutMs,
     }, opts));
   }
 
   /** Turns a /meitu_ai/query response into a progress snapshot. */
   static snapshot(response, predictElapsed) { return progress.snapshot(response, predictElapsed); }
 
-  // Internal helpers below this point.
+  // Internal helpers.
 
-  _renderOpts() {
-    const o = this.opts;
-    return {
-      scenario: o.scenario, video: o.video, operations: o.operations,
-      level: o.level, openDegree: o.openDegree, type: o.type,
-      mediaInfo: o.mediaInfo, j420Trans: o.j420Trans,
-    };
+  _options(opts = {}) {
+    const merged = Object.assign({}, this.opts, settingsLib.normalizeOptions(opts));
+    return features.applyFeature(merged);
   }
 
-  _uploadOpts(file, overrides = {}) {
-    const o = this.opts;
+  // Media fields (width/height/size and timing) are read from the local file
+  // when a plain/feature delivery runs; explicit params win over measured ones.
+  _mediaParams(file, o) {
+    const params = Object.assign({}, o.params || {});
+    if (o.scenario !== 'plain' && !o.feature) return params;
+    const mf = mediaFields(file, o.video ? 'video' : 'photo');
+    for (const [k, v] of Object.entries(mf)) if (params[k] == null) params[k] = v;
+    return params;
+  }
+
+  _uploadOpts(file, o) {
     const want = defaultUploadType(file, o.video);
     const kind = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
     const type = (o.uploadType && kind(o.uploadType) === kind(want)) ? o.uploadType : want;
@@ -142,21 +189,19 @@ class WinkHD {
       useOss: o.uploadProvider === 'oss',
       filename: o.uploadFilename || (file ? String(file).split('/').pop() : undefined),
       mime: o.uploadMime,
-    }, overrides);
+    });
   }
 
-  async _maybeDownload(res, opts) {
-    const wantDownload = opts.download == null ? this.opts.download !== false : opts.download !== false;
-    const out = opts.out || this.opts.out;
-    if (wantDownload && out && res && res.result && res.result.media_data) {
-      const bytes = await download(res.result.media_data, out);
-      return Object.assign({}, res, { saved: out, bytes });
+  async _maybeDownload(res, o) {
+    const want = o.download !== false;
+    if (want && o.out && res && res.result && res.result.media_data) {
+      const bytes = await download(res.result.media_data, o.out);
+      return Object.assign({}, res, { saved: o.out, bytes });
     }
     return res;
   }
 }
 
-// Parses the response body while keeping the HTTP status available.
 function unwrap(r) {
   let json;
   try { json = JSON.parse(r.body); } catch { json = r.body; }

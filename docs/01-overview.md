@@ -85,6 +85,7 @@ src/api.js       HTTP client   = the Retrofit interface + interceptors
 | upload flow | live `upload/policy` returns Qiniu/OSS credentials; a file uploaded through it is returned as an `oss-vesdk-wink-priv.meitudata.com` URL that the worker then fetches |
 | guest access | a numeric `gid` yields `code: 0`; omitting it yields `1999`; a non-numeric value yields `gid invalid` |
 | end-to-end | 11.7 s / 720×720 → 1080×1080 (26.8 MB); 65 s test clip; 143 MiB source → 132 MiB result |
+| standalone features | each key in `src/features.js` ran upload → delivery → poll → download, and the result file was checked (see [18](18-free-features.md)) |
 
 Detailed numbers are in [10 — Limits](LIMITS.md) and [11 — Experiments](11-experiments.md).
 
@@ -92,9 +93,13 @@ Detailed numbers are in [10 — Limits](LIMITS.md) and [11 — Experiments](11-e
 
 * `scenario = pro` (`type=124` / `212`) and `scenario = quality_hd` (`type=1`) are
   implemented from the decompiled logic but were not exercised end-to-end.
-* The analytics `gid` token protocol in `src/gid.js` produces a well-formed request
-  that the server rejects for guests; it is documented but unused. See
+* `src/gid.js` registers a device with `/refresh_gid` (`mintGid()` is called by
+  `deliverWithRetry` after `1999`); the `Gnum-Token` half is implemented but not
+  sent, because delivery does not need the header. See
   [12 — Analytics protocol](12-analytics-ugtr-protocol.md).
+* Standalone features that still need extra input (masks, style params, material
+  bundles) are listed with their server errors in
+  [18 — Standalone cloud features](18-free-features.md).
 * The app **does** run in an emulator, via ARM translation: an API 32
   `google_apis;x86_64` image ships `libndk_translation.so`, and the arm64 splits
   install on top of it. That is how the delivery payloads in
@@ -116,8 +121,10 @@ wink-hd/
 │   ├── delivery.js           request body builder
 │   ├── upload.js             upload/policy → Qiniu/OSS
 │   ├── hd.js                 delivery → poll → download
-│   ├── settings.js           settings.json loader/validator
-│   └── gid.js                analytics gid token (unused)
+│   ├── settings.js           settings.json loader/validator + option normalization
+│   ├── features.js           named standalone features (wire type, media, params)
+│   ├── media.js              local file facts for delivery fields
+│   └── gid.js                device registration (mintGid), used on 1999 retry
 ├── tools/vesdk_sig.py        independent Python signer (cross-check)
 └── docs/                     this documentation
 ```

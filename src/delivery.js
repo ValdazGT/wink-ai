@@ -1,9 +1,11 @@
 // Builds the POST /meitu_ai/delivery body, mirroring fb1 (AiRepairHelper.kt) and
 // RealCloudHandler.delivery().
 //
-// The wire `type` is the polling type from VideoEditCache.getCloudType(), not the
-// CloudType id: 22/23 = AI_REPAIR, 123/124/246 = AI_REPAIR_PRO, 1 = VIDEO_REPAIR.
-// Full mapping: docs/06-delivery.md.
+// The wire `type` is the app's polling type: 22/23 = AI_REPAIR, 123/124/246 =
+// AI_REPAIR_PRO, 1 = VIDEO_REPAIR, and for the standalone features the
+// `function_type` from GET /subscribe/func_list (see src/features.js).
+
+import { applyFeature } from './features.js';
 
 const OPERATION_TYPE = {
   quality: 1, super: 2, denoise: 3, color: 4, night: 5, frames: 6, shake: 7,
@@ -69,6 +71,10 @@ function buildOperations(ops, { video = true, openDegree = null, aiRepair = true
  * @returns {Record<string, string>} form fields for /meitu_ai/delivery.
  */
 function buildDelivery(scenario, sourceUrl, opts = {}) {
+  if (opts.feature) {
+    opts = applyFeature(opts);
+    scenario = opts.scenario;
+  }
   if (scenario === 'ai_repair') {
     // Matches the app's default "HD / dasar": only quality is enabled (level 1 ->
     // polling 1 -> quality_ai_params {"1":{}}). Denoise/super/... are opt-in.
@@ -95,7 +101,7 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
     };
   }
   if (scenario === 'plain') {
-    // `type` is the polling type from CloudType; see docs/18-free-features.md.
+    // `type` is the function_type of the feature (see src/features.js).
     if (!opts.type) throw new Error('scenario "plain" needs opts.type (the polling type)');
     const fields = {
       type: String(opts.type),

@@ -1,8 +1,10 @@
-// Loads settings.json, which is JSONC so the options can be documented inline.
-// Comments are stripped outside of strings before parsing.
+// Render options: loading settings.json (JSONC, comments stripped outside
+// strings), validating the fields, and normalizing between the settings.json
+// shape and the flat camelCase option names used by the library.
 
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { FEATURES, resolveFeature } from './features.js';
 
 const DEFAULT_PATH = fileURLToPath(new URL('../settings.json', import.meta.url));
 
@@ -64,24 +66,56 @@ const SCENARIOS = ['ai_repair', 'pro', 'quality_hd', 'plain'];
 const UPLOAD_TYPES = ['vesdk-wink-video', 'vesdk-wink-photo', 'vesdk-video', 'vesdk-photo'];
 const UPLOAD_PROVIDERS = ['qiniu', 'oss'];
 
+// Accepts "k:v,k2:v2", an array of pairs, or a plain object; values stay strings
+// because delivery fields are form values.
+function parseParams(value) {
+  if (value == null || value === '') return undefined;
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) if (v != null) out[k] = String(v);
+    return out;
+  }
+  const out = {};
+  const items = Array.isArray(value) ? value : String(value).split(',');
+  for (const item of items) {
+    if (Array.isArray(item)) {
+      if (item[0] != null) out[String(item[0]).trim()] = String(item[1] == null ? '' : item[1]);
+      continue;
+    }
+    const raw = String(item);
+    const sep = raw.search(/[:=]/);
+    if (sep < 0) continue;
+    out[raw.slice(0, sep).trim()] = raw.slice(sep + 1).trim();
+  }
+  return out;
+}
+
 function validate(settings) {
   const errors = [];
   if (settings.scenario != null && !SCENARIOS.includes(settings.scenario)) {
     errors.push(`scenario must be one of ${SCENARIOS.join(' | ')}`);
   }
+  if (settings.feature != null && String(settings.feature) !== '') {
+    try {
+      resolveFeature(String(settings.feature), { gear: settings.gear || undefined });
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
   if (settings.operations != null) {
     if (!Array.isArray(settings.operations)) errors.push('operations must be an array');
     else {
       for (const op of settings.operations) {
-        const kind = op && op.kind;
+        const kind = Array.isArray(op) ? op[0] : op && op.kind;
+        const level = Array.isArray(op) ? op[1] : op && op.level;
         if (!OPERATION_KINDS.includes(kind)) {
           errors.push(`operations[].kind must be one of ${OPERATION_KINDS.join(' | ')} (got ${JSON.stringify(kind)})`);
           continue;
         }
         const [lo, hi] = LEVEL_RANGE[kind];
-        const lvl = op.level == null ? 1 : Number(op.level);
+        const lvl = level == null ? 1 : Number(level);
         if (!Number.isInteger(lvl) || lvl < lo || lvl > hi) {
-          errors.push(`operations[].level for "${kind}" must be ${lo}..${hi} (got ${JSON.stringify(op.level)})`);
+          errors.push(`operations[].level for "${kind}" must be ${lo}..${hi} (got ${JSON.stringify(level)})`);
         }
       }
     }
@@ -114,8 +148,15 @@ function toOpts(settings) {
   const up = s.upload || {};
   const opts = {};
   if (s.scenario != null) opts.scenario = s.scenario;
+  if (s.feature != null && String(s.feature) !== '') opts.feature = String(s.feature);
+  if (s.gear != null && String(s.gear) !== '') opts.gear = String(s.gear);
+  if (s.params != null) opts.params = parseParams(s.params);
   if (s.video != null) opts.video = s.video;
-  if (Array.isArray(s.operations)) opts.operations = s.operations.map((o) => [o.kind, Number(o.level == null ? 1 : o.level)]);
+  if (Array.isArray(s.operations)) {
+    opts.operations = s.operations.map((o) => (Array.isArray(o)
+      ? [String(o[0]), Number(o[1] == null ? 1 : o[1])]
+      : [o.kind, Number(o.level == null ? 1 : o.level)]));
+  }
   if (s.open_degree != null) opts.openDegree = Number(s.open_degree);
   if (s.type != null) opts.type = String(s.type);
   if (s.media_info != null) opts.mediaInfo = s.media_info;
@@ -142,7 +183,28 @@ function toOpts(settings) {
   return opts;
 }
 
+// Flat option names accepted besides the settings.json shape, so callers can
+// pass either style to the library functions.
+const PASSTHROUGH = [
+  'base', 'clientId', 'signId', 'token', 'gid', 'timeout', 'scenario', 'video',
+  'level', 'openDegree', 'type', 'mediaInfo', 'j420Trans',
+  'uploadType', 'uploadProvider', 'appVersion', 'uploadFilename', 'uploadMime',
+  'pollMs', 'timeoutMs', 'retries', 'rotateGid', 'inputPath', 'inputUrl',
+  'download', 'out', 'predictElapsed', 'feature', 'gear', 'fields',
+  'useOss', 'skipUpload',
+];
+
+function normalizeOptions(options = {}) {
+  const src = options || {};
+  const out = toOpts(src);
+  for (const k of PASSTHROUGH) if (src[k] !== undefined) out[k] = src[k];
+  if (src.params !== undefined) out.params = parseParams(src.params);
+  return out;
+}
+
 export {
   DEFAULT_PATH, loadSettings, parseJsonc, stripComments, validate, toOpts,
+  parseParams, normalizeOptions,
   OPERATION_KINDS, LEVEL_RANGE, SCENARIOS, UPLOAD_TYPES, UPLOAD_PROVIDERS,
+  FEATURES,
 };

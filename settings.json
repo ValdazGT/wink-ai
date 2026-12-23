@@ -6,6 +6,17 @@
   //   node cli.js hd-file video.mp4 --dry-run   show the request body
   //
 
+  // Named standalone feature from `node cli.js features`. When set it selects
+  // the plain delivery scenario and fills type/video/params from the feature;
+  // leave empty to use scenario/operations below.
+  "feature": "",
+
+  // Feature gear for features that have levels (super-res: 1080p | 2k | 4k | 8k).
+  "gear": "",
+
+  // Extra delivery form fields, e.g. { "sr_mode": 2, "material_id": 123 }.
+  "params": {},
+
   // Which engine to run. This becomes the delivery `type` field.
   //   ai_repair   AI repair (type 22 video / 23 photo). Verified working.
   //   pro         AI_REPAIR_PRO (type 124, or 212 for algorithm version 1).

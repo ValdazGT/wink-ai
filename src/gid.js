@@ -1,18 +1,14 @@
-// Meitu analytics ("Teemo"/UGTR/UGR) client: the device registration the app runs
-// at first launch.
+// Meitu analytics ("Teemo"/UGTR/UGR) device registration, as the app runs it on
+// first launch.
 //
 // Two calls, in order:
 //   refreshGid()    POST {host}/refresh_gid    -> issues the `gid`
 //   fetchGidToken() POST {host}/token/refresh  -> issues the `Gnum-Token`
 //
-// Not on the request path. `wink-hd` renders with an arbitrary numeric `gid`,
-// which works, but the server gates `/meitu_ai/delivery` (code 1999) for callers
-// that have no registered device, and the app does not hit that gate. This module
-// reproduces the framing and both payloads so the registration can be retried
-// when someone captures a real request from the app; see
-// docs/12-analytics-ugtr-protocol.md for what has been ruled out so far.
-//
-// The body is AES-CBC inside an RSA-signed frame.
+// `mintGid()` is on the delivery path: `deliverWithRetry` calls it after a 1999
+// refusal so the next attempt uses a registered device. A gid issued this way is
+// accepted almost always, while an arbitrary numeric id is served from a small
+// pool. The body is AES-CBC inside an RSA-signed frame.
 
 import crypto from 'node:crypto';
 

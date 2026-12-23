@@ -14,7 +14,7 @@ export interface Sig {
 }
 
 export type OperationKind = 'quality' | 'super' | 'denoise' | 'color' | 'night' | 'frames' | 'shake';
-export type Scenario = 'ai_repair' | 'pro' | 'quality_hd';
+export type Scenario = 'ai_repair' | 'pro' | 'quality_hd' | 'plain';
 export type UploadType = 'vesdk-wink-video' | 'vesdk-wink-photo' | 'vesdk-video' | 'vesdk-photo';
 export type UploadProvider = 'qiniu' | 'oss';
 
@@ -23,8 +23,39 @@ export interface Operation {
   level?: number;
 }
 
+/** settings.json-shaped render options. */
+export interface RenderSettings {
+  scenario?: Scenario;
+  feature?: string;
+  gear?: string;
+  params?: Record<string, string | number> | string;
+  video?: boolean;
+  operations?: Array<Operation | [string, number]>;
+  open_degree?: number | null;
+  type?: string | number | null;
+  media_info?: string;
+  j420_trans?: number | string;
+  upload?: {
+    type?: UploadType | '';
+    provider?: UploadProvider;
+    app_version?: string;
+    filename?: string;
+    mime?: string;
+  };
+  client_id?: string;
+  sign_id?: string;
+  token?: string | null;
+  gid?: string;
+  gid_auto_rotate?: boolean;
+  poll_ms?: number;
+  timeout_ms?: number;
+  retries?: number;
+  input?: { path?: string; url?: string };
+  output?: { download?: boolean; file?: string };
+}
+
 /** any option accepted by the CLI/settings, plus VesdkClient options. */
-export interface WinkOptions {
+export interface WinkOptions extends RenderSettings {
   base?: string;
   clientId?: string;
   signId?: string;
@@ -40,6 +71,9 @@ export interface WinkOptions {
   type?: string | number | null;
   mediaInfo?: string;
   j420Trans?: number | string;
+  feature?: string;
+  gear?: string;
+  params?: Record<string, string | number>;
 
   uploadType?: UploadType;
   uploadProvider?: UploadProvider;
@@ -57,8 +91,20 @@ export interface WinkOptions {
   download?: boolean;
   out?: string | null;
 
-  /** load ./settings.json (or a given path) before applying the rest. */
-  settings?: boolean | string;
+  /** load ./settings.json, a path, or an inline settings object. */
+  settings?: boolean | string | RenderSettings;
+}
+
+export interface Feature {
+  key: string;
+  type: string;
+  media: 'photo' | 'video';
+  title: string;
+  module: string;
+  params?: Record<string, string>;
+  gears?: Record<string, string>;
+  note?: string;
+  aliases?: string[];
 }
 
 export interface UploadResult {
@@ -112,6 +158,8 @@ export class WinkHD {
   hd(sourceUrl: string, opts?: WinkOptions): Promise<ProcessResult>;
   /** upload a local file then process it (+ optional download) */
   hdFile(path: string, opts?: WinkOptions): Promise<ProcessResult>;
+  /** one-call render with settings.json-shaped options */
+  render(input: string | { path?: string; url?: string }, options?: WinkOptions): Promise<ProcessResult>;
   download(url: string, outPath: string): Promise<number>;
   progress(msgId: string, opts?: WinkOptions): Promise<ProcessResult>;
   static snapshot(response: any, predictElapsed?: number): ProgressSnapshot;
@@ -137,6 +185,28 @@ export function deliverWithRetry(client: any, fields: Record<string, string>, op
 export function sleep(ms: number): Promise<void>;
 
 export function create(opts?: WinkOptions): WinkHD;
+export function render(input: string | { path?: string; url?: string }, options?: WinkOptions): Promise<ProcessResult>;
+
+export const FEATURES: Record<string, Feature>;
+export const ALIASES: Record<string, string>;
+export function resolveFeature(name: string, opts?: { gear?: string; params?: Record<string, string> }):
+  { key: string; type: string; video: boolean; media: 'photo' | 'video'; title: string; params: Record<string, string> };
+export function applyFeature(opts?: WinkOptions): WinkOptions;
+export function featureList(): Feature[];
+
+export interface MediaInfo {
+  kind: 'photo' | 'video' | null;
+  mime?: string;
+  width: number;
+  height: number;
+  size: number;
+  duration?: number;
+  fps?: number;
+  frames?: number;
+  orientation_tag?: number;
+}
+export function inspectMedia(file: string): MediaInfo;
+export function mediaFields(file: string, kind?: 'photo' | 'video'): Record<string, string>;
 
 export function sign(path: string, values: string[], clientId: string, tsMs?: number): VESDKResult;
 export function signedParams(urlPath: string, params: Array<[string, string]>, clientId: string,
@@ -165,6 +235,8 @@ export function randomGid(): string;
 
 export function loadSettings(file?: string): { settings: any; path: string; found: boolean };
 export function toOpts(settings: any): WinkOptions;
+export function normalizeOptions(options?: WinkOptions): WinkOptions;
+export function parseParams(value: string | object | Array<any>): Record<string, string> | undefined;
 export function validateSettings(settings: any): string[];
 export function parseJsonc(src: string): any;
 export function stripComments(src: string): string;

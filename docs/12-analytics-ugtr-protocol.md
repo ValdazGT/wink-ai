@@ -11,8 +11,10 @@ numeric `gid`, while the app — guest, no account — passes immediately. The
 device identity is the difference, so this document records the protocol and,
 in particular, where every field comes from.
 
-`wink-hd` does not use any of this. Its `src/gid.js` only reproduces the framing
-for experimentation.
+`wink-hd` uses the `refresh_gid` half of this: `src/gid.js` `mintGid()` registers
+a device and `deliverWithRetry` calls it after a `1999` refusal. The token half
+(`/token/refresh` → `Gnum-Token`) is implemented for completeness; delivery works
+without that header.
 
 ## The two endpoints
 

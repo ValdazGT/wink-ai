@@ -29,10 +29,9 @@ const PENDING = new Set([0, 29901]);
  *   step and goes straight to pacing.
  * @returns {Promise<object>} Parsed delivery response (meta.code === 0).
  */
-// 1999 is a rate limit, not a cooldown: measured, a tight loop of attempts is
-// accepted within seconds, while firing without any pause is not accepted at
-// all. Space the early attempts at ~1s where the acceptance rate is highest,
-// then widen so a genuinely saturated endpoint is not hammered.
+// Backoff schedule for paced retries. 1999 is a rate limit, not a cooldown: a
+// tight loop is accepted within seconds while firing with no pause at all is not,
+// so the early attempts are ~1s apart and then widen.
 const RETRY_DELAYS_MS = [
   1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1200, 1500,
   2000, 3000, 5000, 8000, 12000, 20000, 30000,

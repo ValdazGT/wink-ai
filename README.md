@@ -1,8 +1,9 @@
 # wink-hd
 
 Node.js client for **`vesdk.meitu.com`** — the cloud backend behind Wink's
-**HD video / 画质修复 (AI repair)** features. Reimplemented from Wink 3.22.5.
-**Works without an account.**
+**HD video / 画质修复 (AI repair)** and its standalone editing features (super
+resolution, color boost, old-photo restore, text erase, frame interpolation, …).
+Reimplemented from Wink 3.22.5. **Works without an account.**
 
 The request signer is a clean-room port of the app's native signer
 (`lib/arm64-v8a/libnativeff.so`), and the media upload replays the app's own
@@ -72,6 +73,8 @@ Key parts of `settings.json`:
 |---|---|---|
 | `operations[]` | `[{kind:"quality",level:1}]` | enabled operations (table below) |
 | `scenario` | `"ai_repair"` | `ai_repair` / `pro` / `quality_hd` / `plain` (needs `--type`, the `function_type` from `func_list`) |
+| `feature` / `gear` | `""` / `""` | named standalone feature and its gear; sets scenario/type/video/params |
+| `params` | `{}` | extra delivery form fields, e.g. `{ "sr_mode": 2 }` |
 | `video` | `true` | `true` → type 22, `false` → photo type 23 |
 | `open_degree` | `null` | strength for quality level 3 |
 | `media_info` / `j420_trans` | `"{}"` / `0` | delivery fields |
@@ -99,6 +102,8 @@ node cli.js hd https://host/x.mp4 --ops quality:2,super:2 --j420 1 --provider os
 ```bash
 node cli.js hd-file video.mp4 --out out.mp4   # upload + HD + download  (main entry)
 node cli.js hd      https://host/v.mp4 --out out.mp4
+node cli.js render  photo.jpg --feature super-res --gear 2k --out photo-2k.jpg
+node cli.js features                          # list the named standalone features
 node cli.js upload  video.mp4                 # upload only, print the storage URL
 node cli.js quality_init                      # HD feature list (63001 高清, 63002 超清, …)
 node cli.js func_list
@@ -121,6 +126,10 @@ Options:
 | `--photo` | photo pipeline (`type=23`) instead of video (`22`) |
 | `--token <t>` | account `Access-Token` (optional; it is signed too) |
 | `--scenario <s>` | `ai_repair` (default) · `pro` · `quality_hd` · `plain` (with `--type` = `function_type` from `func_list`) |
+| `--feature <name>` | named feature from `node cli.js features` (e.g. `super-res`, `color-enhance`, `old-photo-restore`, `frame-interpolation`, `cutout`) |
+| `--gear <name>` | feature gear where present (`super-res`: `1080p` / `2k` / `4k` / `8k`) |
+| `--params <k:v,...>` | extra delivery form fields, e.g. `--params sr_mode:2,material_id:123` |
+| `--sr-mode <n>` | shorthand for `--params sr_mode:<n>` |
 | `--out <file>` | download the result |
 | `--poll-ms` / `--timeout-ms` / `--retries` | polling and retry tuning |
 | `--sign-id` / `--client-id` | override the signing / request client id |
@@ -217,19 +226,6 @@ with `QUALITY_REPAIR_VIDEO_LEVEL_1` (levelIndex 1). Levels 1 and 2 carry no extr
 
 Only enabled operations are sent; the app starts every operation at level 0 (off).
 
-| `--ops` value | operation `type` | effect on `quality_ai_params` |
-|---|---|---|
-| `quality:1` | 1 (画质修复) | key `1` → `{}` |
-| `quality:2` | 1 | key `11` → `{}` |
-| `quality:3` | 1 | key `13` → `{"open_degree":N}` |
-| `quality:4` | 1 | key `54` → `{}` |
-| `super:1/2/3` | 2 (超清) | key `5` → `{"sr_mode":1/2/3}` |
-| `denoise:1/2/3` | 3 (降噪) | key `9` → `{"denoise_level":"low"/"median"/"high"}` |
-| `night:1/2` | 5 (夜景) | key `19` → `{"denoise_level":"low"/"median"}` |
-| `color:1` | 4 (色彩增强) | key `14` → `{}` (no field in the Java switch) |
-| `frames:1` | 6 (补帧) | key `4` → `{}` |
-| `shake:1/2/3` | 7 (防抖) | no key (skipped by the app) |
-
 `--photo` maps quality/super/denoise/night/color to the photo polling keys
 (`2/12/24`, `6`, `10`, `20`, `15`) and adds `return_ext: 1` for quality levels 1..3.
 
@@ -286,16 +282,37 @@ ESM, no build step, no dependencies. CommonJS callers on Node >= 22.12 can still
 `require('wink-hd')`, which loads the ESM entry through `require(esm)`:
 
 ```js
-import wink, { WinkHD, sign, uploadFile } from 'wink-hd';
+import wink, { WinkHD, render, sign, uploadFile } from 'wink-hd';
 ```
 
-High level:
+High level, with the same option shape as `settings.json` (no file needed):
+
+```js
+import { render } from 'wink-hd';
+
+const res = await render('photo.jpg', {
+  feature: 'super-res',          // key from `node cli.js features`
+  gear: '4k',
+  output: { download: true, file: 'photo-4k.jpg' },
+  poll_ms: 5000,
+});
+// res: { msgId, fields, result: { media_data, media_profiles }, raw, upload, saved, bytes }
+```
+
+The same options work on the class, and `settings` can be an inline object instead
+of `true` / a file path:
+
+```js
+const hd = new WinkHD({ settings: { feature: 'color-enhance', output: { download: false } } });
+const res = await hd.render('photo.jpg');
+```
+
+High level HD path remains available:
 
 ```js
 const hd = new WinkHD();   // or { settings: true }
 
 const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
-// res: { msgId, fields, result: { media_data, media_profiles }, raw, upload, saved, bytes }
 ```
 
 Lower level pieces remain available:
@@ -326,7 +343,9 @@ the `VesdkClient` options. More examples in [`examples/`](examples).
 | `src/delivery.js` | delivery body builder (`type`, `quality_ai_params`, `ext_params`) |
 | `src/upload.js` | Wink upload flow (`upload/policy` → Qiniu / OSS SigV4) |
 | `src/hd.js` | delivery → poll → result → download, with throttle retry |
-| `src/settings.js` | settings.json loader (JSONC), validation, CLI merge |
+| `src/settings.js` | settings.json loader (JSONC), validation, options normalization |
+| `src/features.js` | named standalone features: wire type, media kind, params, gears |
+| `src/media.js` | local media facts for delivery fields (JPEG/PNG header, MP4 `moov`) |
 | `settings.json` | render settings, documented in place |
 | `src/gid.js` | Teemo/UGTR device registration: `mintGid()` issues the `gid` that keeps 1999 rare |
 | `cli.js` | command line interface |
@@ -364,8 +383,11 @@ The `online_switch` values the app uses (`cloud_service_max_duration_config`,
 
 ## Not done / caveats
 
-* Only `ai_repair` (`type=22`, video) has been exercised end-to-end; `pro`
-  (`type=124`/`212`) and `quality_hd` (`type=1`) are implemented but unverified.
+* `ai_repair` is the verified HD path; the standalone features in
+  [`docs/18-free-features.md`](docs/18-free-features.md) were each verified end to
+  end, while `pro` (`type=124`/`212`) and `quality_hd` (`type=1`) are implemented
+  but unverified. Features that still need extra input (masks, materials, style
+  params) are listed in `docs/18`.
 * Tested inputs: 11.7 s / 65 s and up to 143 MiB. Very long clips (hours) and
   the `max_duration` figures were not pushed to their edge.
 * No account is needed, and no quota is consumed, but a device id the server has
@@ -396,7 +418,8 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 | [15 Images and videos](docs/15-images-and-videos.md) | both media paths side by side |
 | [16 Progress](docs/16-progress.md) | what the server exposes while a task runs |
 | [17 HD video pipeline](docs/17-hd-video-pipeline.md) | the app's chain from HD tap to result, and where 1999 comes from |
-| [18 Standalone cloud features](docs/18-free-features.md) | the other render types and which work without an account |
+| [18 Standalone cloud features](docs/18-free-features.md) | the other render types, named features, and which work without an account |
+| [19 Render options](docs/19-render-options.md) | the settings.json-shaped options object and named-feature CLI usage |
 
 ## Disclaimer
 

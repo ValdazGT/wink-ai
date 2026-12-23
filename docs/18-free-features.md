@@ -4,6 +4,10 @@ Besides HD (`ai_repair`), the vesdk render queue exposes the individual editing
 features the app offers. Each is one `POST /meitu_ai/delivery` with a different
 wire `type`, and most of them work **without an account**, exactly like HD.
 
+The named registry used by the CLI and the module is `src/features.js`. Every
+entry there was run end-to-end from this client; the rest of the catalog and the
+open questions are listed below.
+
 ## Where the wire `type` comes from
 
 `type` is the app's **polling type** (`gd5.m(task)` = `P0.getPollingType()`), and
@@ -41,21 +45,42 @@ level; `function_type` is the candidate wire type.
 
 Every row was run end-to-end from this client (upload → delivery → poll →
 download) with a minted guest `gid`, and the result file was inspected to confirm
-what came back.
+what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 
-| feature | `type` | extra fields | result |
-|---|---|---|---|
-| AI repair (HD) | 22 / 23 | `quality_ai_params` | see [17](17-hd-video-pipeline.md) |
-| 分辨率修复 / AI 超清 (photo) | **6** | `sr_mode` 1–4 | 1024×1536 → 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
-| 分辨率修复 1080P (video) | **4** | `sr_mode`, video media fields | MP4 |
-| 老照片修复 | **174** | — (`workflow_params` optional) | JPEG, same size as source |
-| 色调统一 (color unify) | **12** | — | JPEG, 3.33× upscale |
-| 色彩增强 | **11** | — | JPEG |
-| 夜景提升 中档 | **14** | — | JPEG |
-| 噪点消除 低档 | **8** | — | JPEG |
-| 视频抠像 (cut out) | **44** | video media fields | MP4 |
-| 去频闪 | 23 | video media fields | type accepted, queue refused at test time |
-| 视频除雾 | 58 | video media fields | same |
+| feature | key in `features.js` | `type` | input | extra fields | result |
+|---|---|---|---|---|---|
+| AI repair (HD) | — (`ai_repair`) | 22 / 23 | video / photo | `quality_ai_params` | see [17](17-hd-video-pipeline.md) |
+| 画质修复 高清 | `quality-hd` | **2** | photo | — | JPEG, 2× (1024×1536 → 2048×3072) |
+| 分辨率修复 / AI 超清 | `super-res` | **6** | photo | `sr_mode` 1–4 | JPEG 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
+| 分辨率修复 1080P | `super-res-video` | **4** | video | `sr_mode`, video media fields | MP4 |
+| 人像增强 | `portrait-enhance` | **10** | photo | — | JPEG 1024×1536 |
+| 色彩增强 | `color-enhance` | **11** | photo | — | one-frame MP4 (H.264, 25 fps) |
+| 色调统一 | `color-unify` | **12** | photo | — | JPEG ~3.3× upscale (3412×5120) |
+| 夜景提升 中档 | `night-enhance` | **14** | photo | — | JPEG |
+| 夜景提升 高档 | `night-enhance-video` | **13** | video | video media fields | MP4 |
+| 噪点消除 低档 | `denoise` | **8** | photo | — | JPEG |
+| 去水印 / 文字消除 | `text-erase` | **15** | photo | — | JPEG 1024×1536 |
+| 去水印 / 一键去印 | `watermark-erase` | **5** | video | video media fields | MP4 1080×1080 |
+| 演唱会修复 | `concert-restore` | **73** | photo | — | JPEG 2730×4096 |
+| 面部超清 | `face-hd` | **90** | photo | — | MP4 2160×3240 |
+| 精致五官 / 头包脸 | `head-wrap` | **91** | photo | — | JPEG 2160×3240 |
+| 影视级-图片 | `cinematic-photo` | **126** | photo | — | JPEG 1024×1536 |
+| 调色 / 去灰 | `de-gray` | **124** | photo | — | JPEG 2090×3135 |
+| 老照片修复 | `old-photo-restore` | **174** | photo | — | JPEG (same size as source) |
+| 视频补帧 | `frame-interpolation` | **3** | video | video media fields | MP4 |
+| 色彩增强 (video) | `color-enhance-video` | **9** | video | video media fields | MP4 |
+| AI扩视频 | `expand-video` | **36** | video | video media fields | MP4 |
+| 视频抠像 | `cutout` | **44** | video | video media fields | MP4 |
+
+`sr_mode` is `cloudTask.i` and is also written to `cloudLevel`; it selects the
+super-resolution gear, so a photo can be taken straight to 4K–8K from the API even
+though the app asks for a VIP subscription before it will request 2K or 4K.
+
+Results arrive as a URL in `media_info_list[0].media_data`. Most photo features
+return a JPEG, but a few (`color-enhance` 11, `face-hd` 90) return a short/one-frame
+MP4, so do not trust the extension implied by the feature name — inspect the bytes
+or read `media_profiles`. Occasionally `media_data` is a JSON blob with
+`width`/`height` instead of a URL, so parse defensively.
 
 ## Video features need the video media fields
 
@@ -70,12 +95,16 @@ the extra form fields, not into `media_info`:
 | `fps` | `y5e.b(frameRate)` |
 | `frames` | duration × fps |
 | `size` | file bytes |
-| `orientation_tag` | container/EXIF rotation |
+| `orientation_tag` | container/EXIF rotation (0 when unrotated) |
 
 `type 44` (cut out) went from "parked, never dispatched" to a finished MP4 purely
 by adding these five fields to a request that already had `width`/`height`/`size`.
 Photos use the shorter `CloudTask.V()` set: `width`, `height`, `size` (plus
 `max_width`/`max_height`), and the photo features above do not even need that.
+
+`hd-file` and `render` read these fields from the local file automatically
+(`src/media.js`: JPEG/PNG header for stills, MP4 `moov` boxes for clips). A source
+URL alone has no local file, so pass the fields through `params` when using `hd`.
 
 ## Cut out is a video feature
 
@@ -85,25 +114,39 @@ Photos use the shorter `CloudTask.V()` set: `width`, `height`, `size` (plus
 must be a clip. Sending a photo to 44 is what produced the earlier
 `UNSUPORT_FORMAT` park: the gear is 视频抠像, not image matting.
 
-`sr_mode` is `cloudTask.i` and is also written to `cloudLevel`; it selects the
-super-resolution gear, so a photo can be taken straight to 4K–8K from the API even
-though the app asks for a VIP subscription before it will request 2K or 4K.
-
-Results arrive as a URL in `media_info_list[0].media_data`. Occasionally that
-string is a JSON blob with `width`/`height` instead of a URL, so parse defensively.
-
 ## Not working yet
+
+Every row below is a catalog entry that either needs input this client does not
+build, or answered with an error. Kept here so the next pass does not repeat the
+same call.
 
 | feature | `type` tried | what the server says | reading |
 |---|---|---|---|
-| AI超清-图片 | 32 | `23205 UNSUPORT_FORMAT` | wants something beyond `sr_mode` + the media fields; not identified |
-| 自动抠像 (the other gear) | 62 | `base_model_name不能为空`, then `story_info不能为空` | neither string exists in any dex of this build, so the app never sends them: 62 is not a gear this version can drive |
+| AI扩图 (photo) | 22 | `invalid quality_ai_params` (queue busy) | 22 is also AI_REPAIR video's polling type; neither `quality_ai_params` nor `expand_ratio`/`free_expand_ratio` flipped it to the expand route. Still open |
+| AI超清-图片 | 32 | `23205 UNSUPORT_FORMAT` | wants something beyond `sr_mode` + media fields |
+| 色调统一 (second gear) | 153 | `23205 UNSUPORT_FORMAT` | the first gear (12) is the one that works |
+| 文字消除（自动） | 30 | `mask数据解析失败` | mask fields required (`mask_type` / `mask_info`) |
+| AI消除 / 水印 | 56 | completes with an **identical** 1200×1600 JPEG for photo and video | no mask sent, so this is not a real edit; treat as needing mask input |
+| 视频除雾 | 58 | `传参异常style: 不存在` | expects a `style` value that is not in the client |
+| 去频闪 | 23 | `invalid quality_ai_params` (queue busy) | accepted type, but the queue reply carried an unrelated check |
+| 运动模糊修复 | 122 | `当前使用人数较多` (repeatedly) | type looks valid; could not get past the busy queue |
+| 防抖 | 183 | parked (`alg_process_time: 0`) | needs more input |
+| 全能修复 / 基础 | 16 | `请上传基准图` | expects a reference/baseline image |
+| 全能修复 / PRO | 65, 67 | parked or aborted | needs PRO params/baseline |
+| 视频抠像 (other gear) | 62 | `base_model_name不能为空`, then `story_info不能为空` | neither string exists in any dex of this build, so the app never sends them |
+| 高糊修复 | 66 | `视频文件id不能为空` | wants a video file id |
+| 动漫修复 | 60 | `invalid formula_type` | needs cartoon formula data |
+| 图表文字修复 | 37 | `音频解码错误: list index out of range` | wrong route for a photo |
+| 商品图修复 | 38 | `风格参数缺失` | needs a style param |
+| 游戏修复 | 50 | `参数video_time_type取值范围错误` | needs a media time type |
+| AI上色 | 47 | parked | needs a material/param |
 | AI绘画 | 33 | parked | needs a drawing-style material |
-| 3D照片 | 6, 25 | 6 renders super resolution instead | its extra fields come from a material bundle (below); the delivery number is still unidentified |
-| 老照片 gear 2 | 174 | works | both 69201 and 69202 report 174 |
+| 3D照片 | 6, 25 | 6 renders super resolution instead | extra fields come from a material bundle (below); the delivery number is still unidentified |
+| 磨皮-面部 / 磨皮-身体 | 92 / 93 | `mtlab_api_error` / `请上传基准图` | catalog ids 61801/61802 are **local** beauty items (`BeautyPartBuffing`), not render types |
 
 `CloudType`'s own id for old photo repair (45) is *not* a delivery type — 174 is
-what the server answers to, and 45 is an image-to-video gear.
+what the server answers to, and 45 is an image-to-video gear. Likewise catalog
+`function_type` 22 is AI扩图 in the list but 22 on the wire is AI repair video.
 
 ## Material-driven features
 
@@ -153,9 +196,10 @@ straight away.
 
 ## Notes
 
-* `--scenario plain --type <n>` is how the CLI reaches these; `--params k:v,…`
-  adds the extra form fields, e.g.
-  `--params sr_mode:3` or `--params material_id:628059594`.
+* `--scenario plain --type <n>` is the low-level CLI path; `--feature <key>` /
+  `--gear <name>` are the named equivalent (`node cli.js features` lists them),
+  and `--params k:v,…` adds extra form fields such as `sr_mode:3` or
+  `material_id:628059594`.
 * `media_progress_tips` and the numeric ETA behave as in
   [16 — Watching render progress](16-progress.md): photos get a real
   `predict_elapsed`/`remaining_elapsed`, video paths report zeros.
@@ -163,4 +207,5 @@ straight away.
   automatically by `deliverWithRetry` when the queue answers `1999`.
 * `media_info` may stay `{}`. The app additionally sends `width`, `height` and
   `size` (and for video `duration`, `fps`, `frames`, `orientation_tag`) as extra
-  form fields from `CloudTask.i0`; the verified features do not require them.
+  form fields from `CloudTask.i0`; the verified features do not require them
+  except the video tasks.

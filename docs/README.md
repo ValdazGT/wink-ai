@@ -25,6 +25,7 @@ Read in order for the complete picture, or jump to a topic.
 | 16 | [Watching render progress](16-progress.md) | what the server exposes, the app's ETA formula, batch polling |
 | 17 | [The app's HD video pipeline](17-hd-video-pipeline.md) | the chain, the pre-upload re-encode, the cover, and how 1999 surfaces |
 | 18 | [Standalone cloud features](18-free-features.md) | the other render types, where the wire `type` really comes from (`/subscribe/func_list`), the material-bundle mechanism, and which of them run without an account |
+| 19 | [Render options for the module](19-render-options.md) | the settings.json-shaped options object, named features, media probing, and result shapes |
 
 ## TL;DR
 
