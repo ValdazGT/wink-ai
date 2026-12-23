@@ -331,7 +331,8 @@ sign('/builtin_material/localize', ['a', 'b'], '6363893335161044992');
 ```
 
 Types ship in `index.d.ts`; `WinkHD` accepts every option from `settings.json` plus
-the `VesdkClient` options. More examples in [`examples/`](examples).
+the `VesdkClient` options. Runnable examples for each entry point live in
+[`examples/`](examples/README.md).
 
 ## Files
 

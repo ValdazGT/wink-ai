@@ -191,7 +191,7 @@ const PASSTHROUGH = [
   'uploadType', 'uploadProvider', 'appVersion', 'uploadFilename', 'uploadMime',
   'pollMs', 'timeoutMs', 'retries', 'rotateGid', 'inputPath', 'inputUrl',
   'download', 'out', 'predictElapsed', 'feature', 'gear', 'fields',
-  'useOss', 'skipUpload',
+  'onProgress', 'useOss', 'skipUpload',
 ];
 
 function normalizeOptions(options = {}) {

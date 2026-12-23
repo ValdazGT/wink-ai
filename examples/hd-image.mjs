@@ -1,33 +1,41 @@
-// HD an image end to end.
+// HD / AI repair for a photo, end to end.
 //
-//   node examples/hd-image.mjs input.jpg out.jpg
+//   node examples/hd-image.mjs <photo.jpg> [out.jpg] [level]
 //
-// Differs from the video flow in three places: the upload policy key
-// (vesdk-wink-photo, which the server checks against an image MIME allowlist),
-// the delivery type (23), and the quality_ai_params keys (photo polling types).
+// level 1..4 maps to the app's quality gears (高清 / 超清 / 人像增强 / AI超清).
+// The photo pipeline uses the image upload policy and delivery type 23 with the
+// photo polling keys; see docs/15-images-and-videos.md.
 
-import { WinkHD } from '../index.mjs';
+import fs from 'node:fs';
+import { render } from '../index.mjs';
 
-const [input = 'input.jpg', output = 'out.jpg'] = process.argv.slice(2);
+const [input, out = 'out-image.jpg', levelArg = '1'] = process.argv.slice(2);
+if (!input) {
+  console.error('usage: node examples/hd-image.mjs <photo.jpg> [out.jpg] [level]');
+  process.exit(1);
+}
+if (!fs.existsSync(input)) {
+  console.error(`no such file: ${input}`);
+  process.exit(1);
+}
+const level = Number(levelArg);
+if (!Number.isInteger(level) || level < 1 || level > 4) {
+  console.error('level must be 1..4');
+  process.exit(1);
+}
 
-const hd = new WinkHD({
-  video: false,                      // image pipeline (delivery type 23)
-  operations: [{ kind: 'quality', level: 1 }],  // 1 = 高清 / HD
-  pollMs: 4000,
-});
+console.log('input      :', input);
+console.log('level      :', level);
 
-console.log('uploading', input);
-const up = await hd.upload(input, { type: 'vesdk-wink-photo' });
-console.log('source   :', up.url);
-
-const res = await hd.process(up.url, {
+const res = await render(input, {
   video: false,
-  operations: [{ kind: 'quality', level: 1 }],
+  operations: [{ kind: 'quality', level }],
+  output: { download: true, file: out },
+  poll_ms: 4000,
 });
 
-console.log('msg_id   :', res.msgId);
-console.log('result   :', res.result.media_data);
-console.log('profile  :', JSON.stringify(res.result.media_profiles));
-
-const bytes = await hd.download(res.result.media_data, output);
-console.log(`saved    : ${output} (${bytes} bytes)`);
+console.log('msg_id     :', res.msgId);
+console.log('fields     :', JSON.stringify(res.fields));
+console.log('result url :', res.result.media_data);
+console.log('profile    :', JSON.stringify(res.result.media_profiles));
+console.log(`saved      : ${res.saved} (${res.bytes} bytes)`);
