@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  resolveFeature, applyFeature, featureList, FEATURES,
+  buildDelivery, buildOperations, parseParams, normalizeOptions, validateSettings,
+} from 'wink-hd';
+
+test('feature registry resolves keys, aliases and gears', () => {
+  assert.ok(featureList().length >= 20);
+  assert.equal(resolveFeature('sr', { gear: '4k' }).type, '6');
+  assert.equal(resolveFeature('color-unify').type, '12');
+  assert.equal(resolveFeature('cutout').media, 'video');
+  assert.equal(resolveFeature('old-photo').type, '174');
+  assert.throws(() => resolveFeature('nope'), /unknown feature/);
+  assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
+  assert.equal(FEATURES['super-res'].type, '6');
+});
+
+test('applyFeature sets scenario, type, media and params', () => {
+  const out = applyFeature({ feature: 'super-res', gear: '8k', params: { width: '10' } });
+  assert.equal(out.scenario, 'plain');
+  assert.equal(out.type, '6');
+  assert.equal(out.video, false);
+  assert.deepEqual(out.params, { sr_mode: '4', width: '10' });
+});
+
+test('buildDelivery covers the ai_repair, plain and feature paths', () => {
+  const video = buildDelivery('ai_repair', 'https://host/v.mp4', { operations: [['quality', 1]] });
+  assert.equal(video.type, '22');
+  assert.equal(video.quality_ai_params, '{"1":{}}');
+
+  const photo = buildDelivery('ai_repair', 'https://host/p.jpg', { video: false, operations: [['quality', 2]] });
+  assert.equal(photo.type, '23');
+  assert.equal(photo.quality_ai_params, '{"12":{"return_ext":1}}');
+
+  const feature = buildDelivery('plain', 'https://host/p.jpg', { feature: 'quality-hd' });
+  assert.equal(feature.type, '2');
+  assert.equal(feature.sr_mode, undefined);
+
+  const withParams = buildDelivery('plain', 'https://host/p.jpg', {
+    scenario: 'plain', type: '6', params: { sr_mode: 3, material_id: 7 },
+  });
+  assert.equal(withParams.type, '6');
+  assert.equal(withParams.sr_mode, '3');
+  assert.equal(withParams.material_id, '7');
+});
+
+test('buildOperations builds the expected operation list and keys', () => {
+  const out = buildOperations([['quality', 2], ['denoise', 1], ['super', 3]]);
+  assert.deepEqual(JSON.parse(out.ext_params), {
+    operationList: [{ type: 1, level: 2 }, { type: 3, level: 1 }, { type: 2, level: 3 }],
+  });
+  assert.deepEqual(JSON.parse(out.quality_ai_params), {
+    11: {}, 9: { denoise_level: 'low' }, 5: { sr_mode: 3 },
+  });
+});
+
+test('params parsing and option normalization accept both option shapes', () => {
+  assert.deepEqual(parseParams('a:1,b=2'), { a: '1', b: '2' });
+  assert.deepEqual(parseParams({ a: 1, b: null }), { a: '1' });
+  const opts = normalizeOptions({
+    feature: 'text-erase',
+    params: { width: 10 },
+    poll_ms: 1234,
+    output: { download: false, file: 'out.jpg' },
+    upload: { provider: 'oss' },
+  });
+  assert.equal(opts.feature, 'text-erase');
+  assert.equal(opts.pollMs, 1234);
+  assert.equal(opts.download, false);
+  assert.equal(opts.out, 'out.jpg');
+  assert.equal(opts.uploadProvider, 'oss');
+  assert.deepEqual(opts.params, { width: '10' });
+});
+
+test('settings validation rejects bad values', () => {
+  assert.deepEqual(validateSettings({ scenario: 'ai_repair', feature: 'super-res', gear: '2k' }), []);
+  assert.match(validateSettings({ feature: 'does-not-exist' })[0], /unknown feature/);
+  assert.match(validateSettings({ scenario: 'bad' })[0], /scenario/);
+  assert.match(validateSettings({ gid: 'abc' })[0], /gid/);
+});

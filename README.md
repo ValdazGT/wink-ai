@@ -24,13 +24,28 @@ saved: out.mp4 (26792100 bytes)
 
 ## Install
 
-Node.js 18+ (uses global `fetch`). No dependencies.
+Node.js 18+ (uses global `fetch`). No runtime dependencies.
 
 ```bash
 git clone https://github.com/ValdazGT/wink-hd.git
 cd wink-hd
+npm install          # installs tsup, used only for building
+npm run build        # src/ -> dist/esm, dist/cjs, dist/types
+npm test
 node cli.js quality_init # smoke test: needs no account
 ```
+
+## Layout
+
+`src/` is the source of truth. `npm run build` writes:
+
+* `dist/esm/` - ESM build (`index.js`, `cli.js`, and a `package.json` with `"type": "module"`)
+* `dist/cjs/` - CommonJS build (`index.cjs`, `cli.cjs`)
+* `dist/types/index.d.ts` - type declarations
+* `dist/settings.json` - copy of the default settings
+
+`package.json` maps `import` to `dist/esm/index.js` and `require` to
+`dist/cjs/index.cjs`. The committed `dist/` is the output of the same build.
 
 ## Settings
 
@@ -278,8 +293,9 @@ result     response.media_info_list[0].media_data → HD mp4
 
 ## As a module
 
-ESM, no build step, no dependencies. CommonJS callers on Node >= 22.12 can still
-`require('wink-hd')`, which loads the ESM entry through `require(esm)`:
+The package ships both ESM and CommonJS builds (`dist/esm` and `dist/cjs`), so
+`import` and `require` both work from Node 18+. The examples import the built
+package by name:
 
 ```js
 import wink, { WinkHD, render, sign, uploadFile } from 'wink-hd';
@@ -330,9 +346,9 @@ await hd.query(res.msgId);
 sign('/builtin_material/localize', ['a', 'b'], '6363893335161044992');
 ```
 
-Types ship in `index.d.ts`; `WinkHD` accepts every option from `settings.json` plus
-the `VesdkClient` options. Runnable examples for each entry point live in
-[`examples/`](examples/README.md).
+Types ship in `dist/types/index.d.ts` (source: `src/index.d.ts`); `WinkHD` accepts
+every option from `settings.json` plus the `VesdkClient` options. Runnable examples
+for each entry point live in [`examples/`](examples/README.md).
 
 ## Files
 
@@ -345,15 +361,18 @@ the `VesdkClient` options. Runnable examples for each entry point live in
 | `src/upload.js` | Wink upload flow (`upload/policy` → Qiniu / OSS SigV4) |
 | `src/hd.js` | delivery → poll → result → download, with throttle retry |
 | `src/settings.js` | settings.json loader (JSONC), validation, options normalization |
+| `src/cli.js` | CLI implementation (built to `dist/esm/cli.js` and `dist/cjs/cli.cjs`) |
 | `src/features.js` | named standalone features: wire type, media kind, params, gears |
 | `src/media.js` | local media facts for delivery fields (JPEG/PNG header, MP4 `moov`) |
 | `settings.json` | render settings, documented in place |
 | `src/gid.js` | Teemo/UGTR device registration: `mintGid()` issues the `gid` that keeps 1999 rare |
-| `cli.js` | command line interface |
+| `cli.js` | repo CLI wrapper that runs `dist/esm/cli.js` |
+| `dist/` | build output for ESM, CommonJS, types and default settings |
+| `scripts/build-assets.mjs` | copies types/settings and writes `dist/esm/package.json` |
+| `test/` | offline tests for both builds, CLI, delivery, settings and media parsing |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
-| `src/index.js` | module entry point (ESM, named + default exports) |
-| `index.mjs` | relative-import shim kept for the examples |
-| `index.d.ts` | type declarations |
+| `src/index.js` | module entry point (ESM source, named + default exports) |
+| `src/index.d.ts` | type declaration source (copied to `dist/types/index.d.ts`) |
 | `docs/` | full reverse-engineering documentation (see [docs/README.md](docs/README.md)) |
 | `docs/LIMITS.md` | duration / size / throttling limits, with measurements |
 

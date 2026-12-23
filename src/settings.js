@@ -3,10 +3,15 @@
 // shape and the flat camelCase option names used by the library.
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FEATURES, resolveFeature } from './features.js';
 
-const DEFAULT_PATH = fileURLToPath(new URL('../settings.json', import.meta.url));
+const HERE = (() => {
+  if (typeof __dirname === 'string') return __dirname;
+  try { return path.dirname(fileURLToPath(import.meta.url)); } catch { return process.cwd(); }
+})();
+const DEFAULT_PATH = path.resolve(HERE, '..', 'settings.json');
 
 // Strips // and /* */ comments without touching string contents.
 function stripComments(src) {

@@ -6,7 +6,7 @@
 // formatLine() shows the state, percentage when the server reports an ETA,
 // elapsed algorithm time, and completed stage flags.
 
-import { WinkHD, formatLine } from '../index.mjs';
+import { WinkHD, formatLine } from 'wink-hd';
 
 const [msgId, pollArg] = process.argv.slice(2);
 if (!msgId) {

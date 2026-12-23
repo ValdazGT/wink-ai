@@ -8,7 +8,7 @@
 // start a render.
 
 import fs from 'node:fs';
-import { WinkHD } from '../index.mjs';
+import { WinkHD } from 'wink-hd';
 
 const [input] = process.argv.slice(2);
 if (!input) {

@@ -1,0 +1,138 @@
+{
+  // Render settings for wink-hd. JSONC: comments are stripped before parsing.
+  // Command line flags override anything set here.
+  //
+  //   node cli.js settings - show the resolved values
+  //   node cli.js hd-file video.mp4 --dry-run - show the request body
+  //
+
+  // Named standalone feature from `node cli.js features`. When set it selects
+  // the plain delivery scenario and fills type/video/params from the feature;
+  // leave empty to use scenario/operations below.
+  "feature": "",
+
+  // Feature gear for features that have levels (super-res: 1080p | 2k | 4k | 8k).
+  "gear": "",
+
+  // Extra delivery form fields, e.g. { "sr_mode": 2, "material_id": 123 }.
+  "params": {},
+
+  // Which engine to run. This becomes the delivery `type` field.
+  //   ai_repair: AI repair (type 22 video / 23 photo). Verified working.
+  //   pro: AI_REPAIR_PRO (type 124, or 212 for algorithm version 1).
+  //   quality_hd: classic VIDEO_REPAIR (type 1).
+  "scenario": "ai_repair",
+
+  // Media kind: true = video (type 22), false = photo (type 23).
+  "video": true,
+
+  // Operations to enable. Only these are sent, matching the app, where every
+  // operation starts at level 0 (off) until the user turns it on.
+  //
+  //   quality: operationList type 1 (画质修复), key 1/11/13/54, level 3 also sets open_degree
+  //   super: operationList type 2 (超清), key 5 (video) / 6 (photo), {"sr_mode":1|2|3}
+  //   denoise: operationList type 3 (降噪), key 9 (video) / 10 (photo), denoise_level
+  //   color: operationList type 4 (色彩增强), key 14 (video) / 15 (photo), no field
+  //   night: operationList type 5 (夜景增强), key 19 (video) / 20 (photo), denoise_level
+  //   frames: operationList type 6 (补帧), key 4, no field
+  //   shake: operationList type 7 (防抖), no key (operation only)
+  //
+  // Level ranges:
+  //   quality 1..4: HD / 超清 / 人像增强 / AI超清
+  //   super 1..3: 1080p / 2K / 4K
+  //   denoise 1..3: low / median / high
+  //   night 1..2: low / median
+  //   color, frames, shake: single fixed level
+  //
+  // The app's default is HD only, which is what this list reproduces.
+  // CLI equivalent: --ops "quality:2,denoise:1"
+  "operations": [
+    { "kind": "quality", "level": 1 }
+  ],
+
+  // Strength for quality level 3 (人像增强). null keeps the server default.
+  "open_degree": null,
+
+  // Override the delivery type instead of deriving it from scenario/video.
+  // Value stays a string, e.g. "22" or "124".
+  "type": null,
+
+  // Source media descriptor. "{}" is accepted by the server.
+  "media_info": "{}",
+
+  // 4:2:0 transcode: 0 keeps the input as-is, 1 transcodes.
+  "j420_trans": 0,
+
+  // Upload policy key. The policy carries a MIME allowlist, so images and videos
+  // need different keys. Leave empty to derive it from the file extension.
+  //   vesdk-wink-video | vesdk-wink-photo | vesdk-video | vesdk-photo
+  "upload": {
+    "type": "",
+
+    // Provider from the policy's `order`: qiniu (multipart form) or oss (SigV4 PUT).
+    "provider": "qiniu",
+
+    // Sent as app_version.
+    "app_version": "3.22.5",
+
+    // Reported filename and content type; empty derives both from the file.
+    "filename": "",
+    "mime": ""
+  },
+
+  // Request client_id. This is the app record the server authorises for these
+  // routes; the signing id below is a separate value.
+  "client_id": "1189857476",
+
+  // Signing clientId. Must exist in the secret table; the other Wink interceptor
+  // id (6363893335676944384) is rejected for /meitu_ai/* endpoints.
+  "sign_id": "6363893335161044992",
+
+  // Optional account token. Everything works as a guest, but when set the token
+  // is also folded into the signature, as the app does.
+  "token": null,
+
+  // Device id. Leave empty to register one on first use (see src/gid.js
+  // mintGid()); a registered id is served almost always, while an arbitrary
+  // numeric one is served from a small pool and answers 1999 often. A specific
+  // id can be pinned here instead. The placeholder "1234567890" used by earlier
+  // versions is throttled permanently and should not be used.
+  "gid": "",
+
+  // The server throttles per gid. When enabled, a throttled request rotates to a
+  // fresh random id and retries with backoff.
+  "gid_auto_rotate": true,
+
+  // Polling: delay between /meitu_ai/query calls, and the overall deadline.
+  // While waiting, error_code 29901 means the task record is not visible yet.
+  "poll_ms": 5000,
+  "timeout_ms": 900000,
+
+  // Delivery retries on throttle (error 1999).
+  "retries": 6,
+
+  // Defaults for when no positional argument is given:
+  //   hd-file -> input.path; hd -> input.url
+  "input": {
+    "path": "",
+    "url": ""
+  },
+
+  "output": {
+    "download": true,
+    "file": "out.mp4"
+  },
+
+  // Reference only; not read by the client. Live values and measurements are in
+  // docs/LIMITS.md.
+  "limits": {
+    "generic_free_max_duration_ms": 60000,
+    "generic_vip_max_duration_ms": 300000,
+    "ai_repair_pro_free_max_duration_ms": 10000,
+    "ai_repair_pro_vip_max_duration_ms": 300000,
+    "ai_uhd_free_ms": 2000,
+    "ai_uhd_free_vip_ms": 5000,
+    "ai_uhd_max_ms": 300000,
+    "upload_fsize_limit_bytes": 0
+  }
+}

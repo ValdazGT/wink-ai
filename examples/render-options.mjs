@@ -5,7 +5,7 @@
 // Shows what a feature/gear/params object turns into before a delivery is sent.
 // buildDelivery() is the same body the client posts to /meitu_ai/delivery.
 
-import { WinkHD, resolveFeature, featureList } from '../index.mjs';
+import { WinkHD, resolveFeature, featureList } from 'wink-hd';
 
 const hd = new WinkHD({ settings: { output: { download: false } } });
 

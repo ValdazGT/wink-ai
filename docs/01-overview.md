@@ -112,9 +112,11 @@ Detailed numbers are in [10 - Limits](LIMITS.md) and [11 - Experiments](11-exper
 
 ```
 wink-hd/
-├── cli.js                    command line entry point
+├── cli.js                    repo wrapper for the built CLI
 ├── settings.json             documented render settings (JSONC)
 ├── src/
+│   ├── index.js              public module entry point
+│   ├── cli.js                CLI implementation
 │   ├── sig.js                signer
 │   ├── secrets.js            108 clientId → secret
 │   ├── api.js                VesdkClient (HTTP)
@@ -124,14 +126,22 @@ wink-hd/
 │   ├── settings.js           settings.json loader/validator + option normalization
 │   ├── features.js           named standalone features (wire type, media, params)
 │   ├── media.js              local file facts for delivery fields
-│   └── gid.js                device registration (mintGid), used on 1999 retry
+│   ├── gid.js                device registration (mintGid), used on 1999 retry
+│   └── index.d.ts            type declaration source
+├── dist/
+│   ├── esm/                  ESM build (index.js, cli.js, package.json)
+│   ├── cjs/                  CommonJS build (index.cjs, cli.cjs)
+│   ├── types/index.d.ts      copied from src/index.d.ts
+│   └── settings.json         copy of the default settings
+├── scripts/build-assets.mjs  copies types/settings and writes dist/esm/package.json
+├── test/                     offline tests for both builds and helpers
 ├── tools/vesdk_sig.py        independent Python signer (cross-check)
 └── docs/                     this documentation
 ```
 
 ## Module format
 
-The package is ESM: `"type": "module"`, entry `src/index.js`, with named and
-default exports. `index.mjs` is only a shim for relative imports used by the
-examples. CommonJS consumers on Node >= 22.12 can `require('wink-hd')`; on older
-Node use a dynamic `import()`.
+`src/` is ESM and is bundled by tsup into `dist/esm/index.js` and
+`dist/cjs/index.cjs`; `package.json` maps `import` and `require` to those files.
+`dist/esm/package.json` marks the `.js` files there as ESM. Types are declared in
+`src/index.d.ts` and copied to `dist/types/index.d.ts`.

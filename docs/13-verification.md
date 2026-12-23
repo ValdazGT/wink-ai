@@ -78,21 +78,20 @@ account token.
 
 ## Regression checks after refactors
 
-The public behaviour is re-checked after any change. The package is ESM
-(`"type": "module"`); the `require()` lines below only work on Node >= 22.12, where
-`require(esm)` is stable.
+`npm test` builds both output formats first (`pretest`) and runs the offline
+suite. It covers the ESM and CommonJS entry points, the signer vector, settings
+loading, the feature registry, delivery body builders, media parsing and the CLI
+commands (including the built ESM and CJS CLI entries).
 
 ```bash
-for f in cli.js src/*.js index.mjs examples/*.mjs; do node --check "$f"; done
-node -e "const s=require('./src/settings');const r=s.loadSettings();console.log(s.validate(r.settings))"
-node -e "console.log(Object.keys(require('./src/index')).length)"
-node --input-type=module -e "import {WinkHD,sign} from './index.mjs'; console.log(typeof WinkHD, typeof sign)"
+npm run build
+npm test
 node cli.js quality_init # live smoke test
 node examples/lowlevel.mjs
 ```
 
-The signature parity check above is the one that catches accidental changes to the
-most sensitive code.
+The signature parity check in the suite is the one that catches accidental
+changes to the most sensitive code.
 
 ## What is deliberately not verified
 

@@ -12,7 +12,7 @@
 // options object as the CLI.
 
 import fs from 'node:fs';
-import { render, resolveFeature } from '../index.mjs';
+import { render, resolveFeature } from 'wink-hd';
 
 const [input, feature = 'color-enhance', gear = '', out = 'out-photo.jpg'] = process.argv.slice(2);
 

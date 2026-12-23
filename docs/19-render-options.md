@@ -134,5 +134,5 @@ Every render call resolves to the same object:
 | `delivery(fields)` | one raw `POST /meitu_ai/delivery` |
 
 The low-level helpers (`buildDelivery`, `deliverWithRetry`, `sign`, upload calls)
-are exported as well; see `index.d.ts` for their signatures, and
+are exported as well; see `dist/types/index.d.ts` for their signatures, and
 [`examples/`](../examples/README.md) for a runnable script per entry point.

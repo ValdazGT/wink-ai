@@ -12,7 +12,7 @@
 // from the local clip with src/media.js and adds them to the form fields.
 
 import fs from 'node:fs';
-import { render, resolveFeature } from '../index.mjs';
+import { render, resolveFeature } from 'wink-hd';
 
 const [input, feature = 'frame-interpolation', out = 'out-video.mp4'] = process.argv.slice(2);
 

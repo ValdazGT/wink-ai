@@ -7,7 +7,7 @@
 // quality_ai_params {"1":{}} for level 1.
 
 import fs from 'node:fs';
-import { render, WinkHD, formatLine } from '../index.mjs';
+import { render, WinkHD, formatLine } from 'wink-hd';
 
 const [input, out = 'out-video.mp4', levelArg = '1'] = process.argv.slice(2);
 if (!input) {
