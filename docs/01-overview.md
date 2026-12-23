@@ -133,7 +133,7 @@ wink-hd/
 │   ├── cjs/                  CommonJS build (index.cjs, cli.cjs)
 │   ├── types/index.d.ts      copied from src/index.d.ts
 │   └── settings.json         copy of the default settings
-├── scripts/build-assets.mjs  copies types/settings and writes dist/esm/package.json
+├── scripts/build.mjs         builds dist/esm and dist/cjs, copies types/settings
 ├── test/                     offline tests for both builds and helpers
 ├── tools/vesdk_sig.py        independent Python signer (cross-check)
 └── docs/                     this documentation
@@ -141,7 +141,7 @@ wink-hd/
 
 ## Module format
 
-`src/` is ESM and is bundled by tsup into `dist/esm/index.js` and
-`dist/cjs/index.cjs`; `package.json` maps `import` and `require` to those files.
-`dist/esm/package.json` marks the `.js` files there as ESM. Types are declared in
-`src/index.d.ts` and copied to `dist/types/index.d.ts`.
+`src/` is ESM. `scripts/build.mjs` transpiles each file with esbuild into
+`dist/esm/*.js` and `dist/cjs/*.cjs`; `package.json` maps `import` and `require`
+to the two entry points. `dist/esm/package.json` marks the `.js` files there as
+ESM. Types are declared in `src/index.d.ts` and copied to `dist/types/index.d.ts`.

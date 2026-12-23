@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup src/index.js src/cli.js --format esm --out-dir dist/esm --clean --no-splitting && tsup src/index.js src/cli.js --format cjs --out-dir dist/cjs --clean --no-splitting && node scripts/build-assets.mjs",
+    "build": "node scripts/build.mjs",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
     "start": "node cli.js",
@@ -49,6 +49,6 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "tsup": "^9.0.0"
+    "esbuild": "^0.28.2"
   }
 }

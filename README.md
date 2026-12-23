@@ -29,7 +29,7 @@ Node.js 18+ (uses global `fetch`). No runtime dependencies.
 ```bash
 git clone https://github.com/ValdazGT/wink-hd.git
 cd wink-hd
-npm install          # installs tsup, used only for building
+npm install          # installs esbuild, used only for building
 npm run build        # src/ -> dist/esm, dist/cjs, dist/types
 npm test
 node cli.js quality_init # smoke test: needs no account
@@ -39,8 +39,8 @@ node cli.js quality_init # smoke test: needs no account
 
 `src/` is the source of truth. `npm run build` writes:
 
-* `dist/esm/` - ESM build (`index.js`, `cli.js`, and a `package.json` with `"type": "module"`)
-* `dist/cjs/` - CommonJS build (`index.cjs`, `cli.cjs`)
+* `dist/esm/` - ESM build mirroring the files in `src/` (plus a `package.json` with `"type": "module"`)
+* `dist/cjs/` - CommonJS build mirroring the files in `src/`, with `.cjs` extensions
 * `dist/types/index.d.ts` - type declarations
 * `dist/settings.json` - copy of the default settings
 
@@ -368,7 +368,7 @@ for each entry point live in [`examples/`](examples/README.md).
 | `src/gid.js` | Teemo/UGTR device registration: `mintGid()` issues the `gid` that keeps 1999 rare |
 | `cli.js` | repo CLI wrapper that runs `dist/esm/cli.js` |
 | `dist/` | build output for ESM, CommonJS, types and default settings |
-| `scripts/build-assets.mjs` | copies types/settings and writes `dist/esm/package.json` |
+| `scripts/build.mjs` | builds `dist/esm` and `dist/cjs`, copies types/settings, writes `dist/esm/package.json` |
 | `test/` | offline tests for both builds, CLI, delivery, settings and media parsing |
 | `tools/vesdk_sig.py` | independent Python implementation used for cross-validation |
 | `src/index.js` | module entry point (ESM source, named + default exports) |

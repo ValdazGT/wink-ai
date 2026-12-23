@@ -1,0 +1,191 @@
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var media_exports = {};
+__export(media_exports, {
+  inspectMedia: () => inspectMedia,
+  jpegSize: () => jpegSize,
+  mediaFields: () => mediaFields,
+  parseMp4: () => parseMp4,
+  pngSize: () => pngSize
+});
+module.exports = __toCommonJS(media_exports);
+var import_node_fs = __toESM(require("node:fs"), 1);
+function jpegSize(buf) {
+  if (buf.length < 4 || buf[0] !== 255 || buf[1] !== 216) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 255) {
+      i++;
+      continue;
+    }
+    const marker = buf[i + 1];
+    if (marker === 216 || marker === 1 || marker >= 208 && marker <= 215) {
+      i += 2;
+      continue;
+    }
+    const len = buf.readUInt16BE(i + 2);
+    const isSof = marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204;
+    if (isSof) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    if (marker === 218 || marker === 217) break;
+    i += 2 + len;
+  }
+  return null;
+}
+function pngSize(buf) {
+  if (buf.length < 24 || buf.readUInt32BE(0) !== 2303741511) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+function readBoxHeader(buf, pos, end) {
+  if (pos + 8 > end) return null;
+  let size = buf.readUInt32BE(pos);
+  const type = buf.toString("ascii", pos + 4, pos + 8);
+  let header = 8;
+  if (size === 1) {
+    if (pos + 16 > end) return null;
+    size = Number(buf.readBigUInt64BE(pos + 8));
+    header = 16;
+  } else if (size === 0) {
+    size = end - pos;
+  }
+  if (size < header || pos + size > end) return null;
+  return { type, start: pos, size, header, end: pos + size };
+}
+const CONTAINERS = /* @__PURE__ */ new Set(["moov", "trak", "mdia", "minf", "stbl", "edts", "dinf", "udta"]);
+function parseMp4(buf) {
+  const root = readBoxHeader(buf, 0, Math.min(buf.length, 1 << 30));
+  if (!root || root.type !== "ftyp") return null;
+  let info = { timescale: 0, duration: 0, tracks: [], video: null };
+  function walk(start, end) {
+    let pos = start;
+    while (pos + 8 <= end) {
+      const b = readBoxHeader(buf, pos, end);
+      if (!b) break;
+      const body = b.start + b.header;
+      const view = buf.subarray(0, b.end);
+      if (b.type === "mvhd") {
+        const v = view[body];
+        if (v === 1) {
+          info.timescale = view.readUInt32BE(body + 20);
+          info.duration = Number(view.readBigUInt64BE(body + 24));
+        } else {
+          info.timescale = view.readUInt32BE(body + 12);
+          info.duration = view.readUInt32BE(body + 16);
+        }
+      } else if (b.type === "tkhd") {
+        const v = view[body];
+        const off = v === 1 ? 88 : 76;
+        const width = view.readUInt32BE(body + off) / 65536;
+        const height = view.readUInt32BE(body + off + 4) / 65536;
+        info.tracks.push({ width: Math.round(width), height: Math.round(height) });
+      } else if (b.type === "hdlr") {
+        const handler = view.toString("ascii", body + 8, body + 12);
+        const tr = info.tracks[info.tracks.length - 1];
+        if (tr) tr.handler = handler;
+      } else if (b.type === "mdhd") {
+        const v = view[body];
+        const ts = v === 1 ? view.readUInt32BE(body + 20) : view.readUInt32BE(body + 12);
+        const tr = info.tracks[info.tracks.length - 1];
+        if (tr) tr.timescale = ts;
+      } else if (b.type === "stts") {
+        const entries = view.readUInt32BE(body + 4);
+        if (entries > 0) {
+          const delta = view.readUInt32BE(body + 12);
+          const tr = info.tracks[info.tracks.length - 1];
+          if (tr && delta > 0) tr.delta = delta;
+        }
+      } else if (b.type === "stsz") {
+        const count = view.readUInt32BE(body + 8);
+        const tr = info.tracks[info.tracks.length - 1];
+        if (tr) tr.frames = count;
+      }
+      if (CONTAINERS.has(b.type)) walk(body, b.end);
+      pos = b.end;
+    }
+  }
+  walk(root.end, buf.length);
+  const video = info.tracks.find((t) => t.handler === "vide");
+  if (!video) return null;
+  const durationMs = info.timescale > 0 ? Math.round(info.duration / info.timescale * 1e3) : 0;
+  let fps = 0;
+  if (video.timescale > 0 && video.delta > 0) fps = video.timescale / video.delta;
+  else if (video.frames > 0 && durationMs > 0) fps = video.frames / (durationMs / 1e3);
+  return {
+    width: video.width,
+    height: video.height,
+    duration: durationMs,
+    fps: Math.round(fps * 1e3) / 1e3,
+    frames: video.frames || 0
+  };
+}
+function inspectMedia(file) {
+  const buf = import_node_fs.default.readFileSync(file);
+  const sized = jpegSize(buf) || pngSize(buf);
+  if (sized) {
+    return {
+      kind: "photo",
+      mime: jpegSize(buf) ? "image/jpeg" : "image/png",
+      width: sized.width,
+      height: sized.height,
+      size: buf.length
+    };
+  }
+  const mp4 = parseMp4(buf);
+  if (mp4) {
+    return {
+      kind: "video",
+      mime: "video/mp4",
+      width: mp4.width,
+      height: mp4.height,
+      size: buf.length,
+      duration: mp4.duration,
+      fps: mp4.fps,
+      frames: mp4.frames,
+      orientation_tag: 0
+    };
+  }
+  return { kind: null, width: 0, height: 0, size: buf.length };
+}
+function mediaFields(file, kind) {
+  const m = inspectMedia(file);
+  const fields = { width: String(m.width), height: String(m.height), size: String(m.size) };
+  if (m.kind === "video" || kind === "video") {
+    fields.duration = String(m.duration || 0);
+    fields.fps = String(m.fps || 0);
+    fields.frames = String(m.frames || 0);
+    fields.orientation_tag = String(m.orientation_tag || 0);
+  }
+  return fields;
+}
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  inspectMedia,
+  jpegSize,
+  mediaFields,
+  parseMp4,
+  pngSize
+});
