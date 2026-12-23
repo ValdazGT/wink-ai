@@ -1,4 +1,4 @@
-# 08 — Cloud task lifecycle
+# 08 - Cloud task lifecycle
 
 How a user tapping "HD" in Wink turns into the requests this repository
 reproduces. Class and file names are the originals recovered from the decompiled
@@ -21,17 +21,17 @@ The levels are modelled by `com.meitu.videoedit.cloud.level.*`:
 | `i.a` | 2999 (Pro) | `65502` |
 
 `i.b()` (`CloudServiceDurationConfig`) and `df8.a.c(featureId)` read the
-duration caps described in [10 — Limits](LIMITS.md).
+duration caps described in [10 - Limits](LIMITS.md).
 
 ## 2. Operations: `fb1` (AiRepairHelper.kt)
 
 `defpackage/fb1.java` owns two pieces of state that flow into the request:
 
-* `fb1.a` — `ArrayList<AiRepairOperationBean>`, one entry per operation
+* `fb1.a` - `ArrayList<AiRepairOperationBean>`, one entry per operation
   (quality, super, denoise, color, night, frames, shake), each holding a
   `LevelEnum` (`currLevel`).
-* `fb1.n()` — converts the enabled beans into `Operation{type, level}`.
-* `fb1.l(cloudTask)` — builds `Map<pollingType, AiRepairParam>` and calls
+* `fb1.n()` - converts the enabled beans into `Operation{type, level}`.
+* `fb1.l(cloudTask)` - builds `Map<pollingType, AiRepairParam>` and calls
   `cloudTask.P0.setOperationList(...)` and `cloudTask.n1.putAll(...)`.
 
 `LevelEnum` (`com/meitu/videoedit/edit/shortcut/cloud/airepair/bean/LevelEnum.java`)
@@ -61,7 +61,7 @@ decides whether `quality_ai_params` is included.
 
 `com/meitu/videoedit/edit/video/cloud/RealCloudHandler.java`.
 
-* `delivery(yv4, continuation)` — the big coroutine that assembles the request.
+* `delivery(yv4, continuation)` - the big coroutine that assembles the request.
   It gathers one string per field (`buildXxxForDelivery` helpers), calls
   `GsonHolder.c(cloudTask.R0)` for `ext_params`, and finally
 
@@ -80,10 +80,10 @@ decides whether `quality_ai_params` is included.
 installs the OkHttp stack:
 
 ```java
-aVar.c.add(szb);                              // reporting
-aVar.c.add(new jwa(f7m));                     // headers + common params
+aVar.c.add(szb); // reporting
+aVar.c.add(new jwa(f7m)); // headers + common params
 aVar.c.add(new v9k("6363893335161044992", f7m)); // signature
-aVar.d.add(new k74());                        // network error mapping
+aVar.d.add(new k74()); // network error mapping
 ```
 
 `jwa` adds the common params and the auth headers; `v9k` signs the request. The
@@ -94,7 +94,7 @@ aVar.d.add(new k74());                        // network error mapping
 `v9k.intercept` collects the value strings and calls
 `SigEntity.generatorSig(path, values, key)`, which calls
 `ElfReader.nativeReadElfV1(...)`. See
-[03 — Request signing](03-request-signing.md).
+[03 - Request signing](03-request-signing.md).
 
 ## 7. Polling
 
@@ -111,11 +111,11 @@ inline data when the response inlines the media instead of a URL.
 ## Where `wink-hd` sits
 
 ```
-fb1.buildOperations/buildDelivery   ->  src/delivery.js
-RealCloudHandler.delivery + poll    ->  src/hd.js
-jwa + v9k                           ->  src/api.js + src/sig.js
-upload/policy + Qiniu               ->  src/upload.js
-CloudTask.E()/type selection        ->  src/delivery.js (`scenario`, `video`)
+fb1.buildOperations/buildDelivery -> src/delivery.js
+RealCloudHandler.delivery + poll -> src/hd.js
+jwa + v9k -> src/api.js + src/sig.js
+upload/policy + Qiniu -> src/upload.js
+CloudTask.E()/type selection -> src/delivery.js (`scenario`, `video`)
 ```
 
 The UI, the level model and the quota bookkeeping are not reproduced: `wink-hd`

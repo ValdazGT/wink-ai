@@ -154,7 +154,7 @@ def sign(path, values, client_id, ts_ms=None, extra_native_tag=False):
         payload += v
     payload += secret_for(client_id).encode('utf-8')
     payload += str(ts_ms).encode('ascii')
-    if extra_native_tag:               # version == "1.3" branch only
+    if extra_native_tag: # version == "1.3" branch only
         payload += b'Tw5AY783H@EU3#XC'
     return md5_nibble_swap_hex(bytes(payload)), str(ts_ms), SIG_VERSION
 

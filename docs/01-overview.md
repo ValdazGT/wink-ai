@@ -1,4 +1,4 @@
-# 01 — Overview
+# 01 - Overview
 
 ## What this project is
 
@@ -81,13 +81,13 @@ src/api.js       HTTP client   = the Retrofit interface + interceptors
 |---|---|
 | signature algorithm | independent Python and Node implementations agree on 50 random inputs; both accepted by the live server (`code: 0`) |
 | secret table | extracted from the library's runtime-built table, cross-checked by using a key against the server (a wrong key yields `sig校验失败`) |
-| delivery body shape | `type=22` without `quality_ai_params` is rejected (`invalid quality_ai_params`), with `{"1":{}}` accepted — matching the Java branch that only fills the field for `CloudType.AI_REPAIR` |
+| delivery body shape | `type=22` without `quality_ai_params` is rejected (`invalid quality_ai_params`), with `{"1":{}}` accepted - matching the Java branch that only fills the field for `CloudType.AI_REPAIR` |
 | upload flow | live `upload/policy` returns Qiniu/OSS credentials; a file uploaded through it is returned as an `oss-vesdk-wink-priv.meitudata.com` URL that the worker then fetches |
 | guest access | a numeric `gid` yields `code: 0`; omitting it yields `1999`; a non-numeric value yields `gid invalid` |
 | end-to-end | 11.7 s / 720×720 → 1080×1080 (26.8 MB); 65 s test clip; 143 MiB source → 132 MiB result |
 | standalone features | each key in `src/features.js` ran upload → delivery → poll → download, and the result file was checked (see [18](18-free-features.md)) |
 
-Detailed numbers are in [10 — Limits](LIMITS.md) and [11 — Experiments](11-experiments.md).
+Detailed numbers are in [10 - Limits](LIMITS.md) and [11 - Experiments](11-experiments.md).
 
 ## What is **not** verified
 
@@ -96,17 +96,17 @@ Detailed numbers are in [10 — Limits](LIMITS.md) and [11 — Experiments](11-e
 * `src/gid.js` registers a device with `/refresh_gid` (`mintGid()` is called by
   `deliverWithRetry` after `1999`); the `Gnum-Token` half is implemented but not
   sent, because delivery does not need the header. See
-  [12 — Analytics protocol](12-analytics-ugtr-protocol.md).
+  [12 - Analytics protocol](12-analytics-ugtr-protocol.md).
 * Standalone features that still need extra input (masks, style params, material
   bundles) are listed with their server errors in
-  [18 — Standalone cloud features](18-free-features.md).
+  [18 - Standalone cloud features](18-free-features.md).
 * The app **does** run in an emulator, via ARM translation: an API 32
   `google_apis;x86_64` image ships `libndk_translation.so`, and the arm64 splits
   install on top of it. That is how the delivery payloads in
   [09](09-identity-and-guest.md) and [12](12-analytics-ugtr-protocol.md) were
   captured, and the setup plus its two traps (attach freezes the UI, and the
   Retrofit *interface* cannot be hooked) are written down in
-  [02 — Artifact and tooling](02-artifact-and-tooling.md).
+  [02 - Artifact and tooling](02-artifact-and-tooling.md).
 
 ## Repository layout
 

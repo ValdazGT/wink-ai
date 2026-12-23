@@ -1,4 +1,4 @@
-# 12 — gid registration and the gnum token (Teemo / UGTR)
+# 12 - gid registration and the gnum token (Teemo / UGTR)
 
 Wink does not get its device identity from the vesdk API. It registers with
 Meitu's analytics SDK (Teemo, internally "UGTR"/"UGR") at first launch, which
@@ -7,7 +7,7 @@ API call as the `Gnum-Token` header.
 
 This matters beyond bookkeeping: `/meitu_ai/delivery` answers `1999` ("too many
 users, install the official client") to callers that only send an arbitrary
-numeric `gid`, while the app — guest, no account — passes immediately. The
+numeric `gid`, while the app - guest, no account - passes immediately. The
 device identity is the difference, so this document records the protocol and,
 in particular, where every field comes from.
 
@@ -39,7 +39,7 @@ and re-registers, otherwise `"G n u on check"`. The token is persisted under
 | `gnum` | `https://gondar.meitustat.com` | `http://test.gid.meitustat.com` |
 | `gdi` | `https://gid-gdi-external.meitustat.com` | `https://test-gid-gdi-external.meitustat.com` |
 | `ab` | `https://meepo.meitustat.com` | `http://test.meepo.meitustat.com` |
-| tag | `l_v2` | — |
+| tag | `l_v2` | - |
 
 Backup hosts are appended to every host list (`xzl.a(host, csv, path)`):
 `https://gm.meiba.com` and `https://gm.meitubase.com`. So a registration is tried
@@ -73,21 +73,21 @@ different RSA key); they are only read when the SDK runs in test mode
 ## Request framing (`defpackage/tro.java`)
 
 ```
-aesKey = 16 random bytes      # this.b, from hex(32 random chars)
-aesIv  = 16 random bytes      # this.f
+aesKey = 16 random bytes # this.b, from hex(32 random chars)
+aesIv  = 16 random bytes # this.f
 json   = qyo.d() or s0p.d()
 
 body    = AES-128-CBC-PKCS7(aesKey, aesIv, json)
 signed  = uint64be(now_ms) || body
-md5     = MD5(signed)                        # o64.u
-rsaBlob = RSA-PKCS1(teemo_rsa_key, aesKey)   # 128 bytes
+md5     = MD5(signed) # o64.u
+rsaBlob = RSA-PKCS1(teemo_rsa_key, aesKey) # 128 bytes
 
 header  = uint16be(teemo_et_version)
-       || hex(teemo_app_key)                 # 8 bytes
+       || hex(teemo_app_key) # 8 bytes
        || uint64be(now_ms)
-       || md5                                # 16
-       || aesKey                             # 16
-       || rsaBlob                            # 128   (178 total)
+       || md5 # 16
+       || aesKey # 16
+       || rsaBlob # 128   (178 total)
 
 frame   = 0x04
        || uint32be(7 + len(header) + len(body))
@@ -105,7 +105,7 @@ static `b` field).
 Both payloads share the same outer shape. `/refresh_gid` adds `p_ver` and
 `old_token`, and `current_info` additionally carries `deviceInitTime`.
 
-### `/token/refresh` — `s0p.d()`
+### `/token/refresh` - `s0p.d()`
 
 ```json
 {
@@ -120,7 +120,7 @@ Both payloads share the same outer shape. `/refresh_gid` adds `p_ver` and
 }
 ```
 
-### `/refresh_gid` — `qyo.d()`
+### `/refresh_gid` - `qyo.d()`
 
 Same, plus:
 
@@ -149,7 +149,7 @@ Every value below is read at call time, and every privacy-gated one degrades to
 | `mac_addr` | hard-coded `""` |
 | `android_id` | `ra7.f(context, "", oal)` → `Settings.Secure.ANDROID_ID`, 16 hex chars |
 | `advertising_id` | `hyo.k`, else `l5h.d(oal)` → persisted `DEVICE_ID_ADVERTISINGID`, else the Google ad id; `""` without Play services |
-| `g_uuid` | persisted `D_G_UUID` (`dyh.k`) — a UUID generated once and reused |
+| `g_uuid` | persisted `D_G_UUID` (`dyh.k`) - a UUID generated once and reused |
 | `oaid` | persisted `DEVICE_ID_OAID` (`dyh.f`), else `l5h.b(oal)` when `SDK_INT >= 28`, else `""` |
 | `vaid` | persisted `DEVICE_ID_VAID` (`dyh.g`), else `""` |
 | `aaid` | persisted `DEVICE_ID_AAID` (`dyh.h`), else `""` |
@@ -178,8 +178,8 @@ Two details that are easy to get wrong: `cpu_abis` is not a plain comma list, an
 ```
 int32be   total
 uint16be  headerLen
-uint16be  state          # 1 or 2 = success; anything else is an error code
-bytes     signature      # headerLen - 2
+uint16be  state # 1 or 2 = success; anything else is an error code
+bytes     signature # headerLen - 2
 bytes     body
 ```
 
@@ -207,7 +207,7 @@ For a long time every attempt got these same 8 bytes back:
 ```
 
 `state 200` is outside the accepted `{1, 2}`. Because it did not change with the
-content — a garbage frame and an empty body produced it too — the conclusion drawn
+content - a garbage frame and an empty body produced it too - the conclusion drawn
 at the time was that the server refused before reading the frame, and that
 registration was closed to anything but the app. **That conclusion was wrong.**
 
@@ -216,19 +216,19 @@ registration was closed to anything but the app. **That conclusion was wrong.**
 `tro.c()` builds the header as:
 
 ```java
-byte[] bArr  = this.f;   // IV
-byte[] bArr2 = this.b;   // AES key
-byte[] bArrT = iok.t(bArr2, jsonData, bArr);   // encrypt with KEY=bArr2, IV=bArr
-byte[] bArrM = qaq.m(this.d, bArr2);           // RSA-encrypt the KEY
-byteBufferWrap.put(bArr);    // plaintext slot <- IV
-byteBufferWrap.put(bArrM);   // RSA slot       <- key
+byte[] bArr  = this.f; // IV
+byte[] bArr2 = this.b; // AES key
+byte[] bArrT = iok.t(bArr2, jsonData, bArr); // encrypt with KEY=bArr2, IV=bArr
+byte[] bArrM = qaq.m(this.d, bArr2); // RSA-encrypt the KEY
+byteBufferWrap.put(bArr); // plaintext slot <- IV
+byteBufferWrap.put(bArrM); // RSA slot       <- key
 ```
 
 The 16 plaintext bytes in the header are the **IV**; the RSA blob carries the
 **key**. `wink-hd` had the two swapped: it sent the key in plaintext and
 RSA-encrypted the key as well. The server therefore used the key as the IV while
 the body had been encrypted with a different IV, failed to decrypt it, and
-answered with the bare `state 200` — which the handler treats as an error, so the
+answered with the bare `state 200` - which the handler treats as an error, so the
 device was never registered. Every "it does not change with the content"
 observation above is explained by this: the content never mattered because
 decryption failed first.
@@ -264,10 +264,10 @@ Delivery with freshly minted ids, against a random one in the same window:
 |---|---|
 | minted by `mintGid()` | 10/10 and 9/10 |
 | a real `gid` copied from the app on a phone | 17/20 |
-| random numeric | 8/20, and 3/20 – 0/10 in other runs |
+| random numeric | 8/20, and 3/20 - 0/10 in other runs |
 
-So the gate the earlier sections describe is real — an unregistered id is served
-from a limited pool — but registration is not closed. The only reason it looked
+So the gate the earlier sections describe is real - an unregistered id is served
+from a limited pool - but registration is not closed. The only reason it looked
 closed was a two-field mistake in this client.
 
 ### Getting the device fields right
@@ -295,7 +295,7 @@ the gate; they are listed because they are still true:
 | idle 15 minutes | 3/8, same as baseline |
 | the serving pod | the same pod returns both `0` and `1999` |
 | IPv4 vs IPv6, and each CDN IP in turn | same rate, all via `PS-AMS` |
-| the phone's own network via a tunnel | 13/28 vs 9/28 direct — no advantage |
+| the phone's own network via a tunnel | 13/28 vs 9/28 direct - no advantage |
 | appKey / RSA pair (production vs test) | identical behaviour |
 | content-type, TLS stack, magic byte, version word | identical behaviour |
 

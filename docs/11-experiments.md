@@ -1,4 +1,4 @@
-# 11 — Experiments
+# 11 - Experiments
 
 Chronological log of the live requests that established the behaviour documented
 elsewhere. Every entry is a real request to the production service; timestamps
@@ -8,7 +8,7 @@ are omitted because the service rotates pods and result ids.
 
 Goal: prove the reconstructed algorithm matches the server.
 
-### A1 — GET `/builtin_material/localize`
+### A1 - GET `/builtin_material/localize`
 
 ```
 client_id = 1189857476
@@ -33,7 +33,7 @@ all correct; the body `client_id` and the signing clientId are independent.
 
 Goal: find the minimum body the server accepts.
 
-### B1 — field shape
+### B1 - field shape
 
 ```
 type=22, source_url=<url>, various quality_ai_params
@@ -50,7 +50,7 @@ type=22, source_url=<url>, various quality_ai_params
 
 `type=124`, `212`, `46`, `1`, `14` never complain about `quality_ai_params`.
 
-### B2 — the `gid` gate
+### B2 - the `gid` gate
 
 ```
 type=22, source_url=<url>, quality_ai_params={"1":{}}
@@ -68,7 +68,7 @@ type=22, source_url=<url>, quality_ai_params={"1":{}}
 
 Conclusion: the gate only compares the format (digits), not a database record.
 
-### B3 — throttling
+### B3 - throttling
 
 Repeating deliveries with the same `gid` eventually returns `1999`; rotating to a
 new random numeric id succeeds again. The retry/backoff in `src/hd.js` is built on
@@ -95,7 +95,7 @@ own upload solves it.
 
 Goal: reproduce the app's upload.
 
-### D1 — policy lookup
+### D1 - policy lookup
 
 ```
 GET strategy.app.meitudata.com/upload/policy?app=vesdk&type=…&suffix=mp4
@@ -112,7 +112,7 @@ GET strategy.app.meitudata.com/upload/policy?app=vesdk&type=…&suffix=mp4
 The module name comes from `w83.f()` = `"vesdk"`, and the type from
 `q5m.a.c()` / `q5m.a.b()`.
 
-### D2 — upload
+### D2 - upload
 
 Qiniu multipart upload with `token` + `key` + `file` to
 `up-qagw.meitudata.com`. The response callback returns the stored URL:

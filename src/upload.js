@@ -146,7 +146,7 @@ async function uploadBuffer(data, opts = {}) {
   // Aliyun OSS SigV4 PUT, for policies whose order offers oss first.
   const oss = policy.oss;
   if (oss && oss.credentials) {
-    const date = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '') ;  // YYYYMMDDTHHMMSSZ
+    const date = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '') ; // YYYYMMDDTHHMMSSZ
     const dateShort = date.slice(0, 8);
     const host = (oss.url || 'https://upload.meitudata.com').replace(/^https?:\/\//, '');
     const key = oss.key;

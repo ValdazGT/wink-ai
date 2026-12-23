@@ -1,6 +1,6 @@
 # wink-hd
 
-Node.js client for **`vesdk.meitu.com`** — the cloud backend behind Wink's
+Node.js client for **`vesdk.meitu.com`** - the cloud backend behind Wink's
 **HD video / 画质修复 (AI repair)** and its standalone editing features (super
 resolution, color boost, old-photo restore, text erase, frame interpolation, …).
 Reimplemented from Wink 3.22.5. **Works without an account.**
@@ -29,18 +29,18 @@ Node.js 18+ (uses global `fetch`). No dependencies.
 ```bash
 git clone https://github.com/ValdazGT/wink-hd.git
 cd wink-hd
-node cli.js quality_init        # smoke test: needs no account
+node cli.js quality_init # smoke test: needs no account
 ```
 
 ## Settings
 
-All render options live in **`settings.json`** — a JSONC file (comments allowed; the
+All render options live in **`settings.json`** - a JSONC file (comments allowed; the
 operations cheat sheet is written inside it). `src/settings.js` strips the comments and
 validates the values. Command line flags always win over the file.
 
 ```bash
-node cli.js settings                       # print the resolved values
-node cli.js hd-file video.mp4 --dry-run    # show the exact request body
+node cli.js settings # print the resolved values
+node cli.js hd-file video.mp4 --dry-run # show the exact request body
 ```
 
 `node cli.js settings` on the shipped defaults:
@@ -92,7 +92,7 @@ Overriding works at both levels:
 node cli.js hd-file video.mp4 --settings ./my.json
 
 # one-off, no file edit
-node cli.js hd-file video.mp4 --level 4               # AI超清
+node cli.js hd-file video.mp4 --level 4 # AI超清
 node cli.js hd-file photo.jpg --photo --ops quality:1 # photo pipeline
 node cli.js hd https://host/x.mp4 --ops quality:2,super:2 --j420 1 --provider oss
 ```
@@ -100,17 +100,17 @@ node cli.js hd https://host/x.mp4 --ops quality:2,super:2 --j420 1 --provider os
 ## Usage
 
 ```bash
-node cli.js hd-file video.mp4 --out out.mp4   # upload + HD + download  (main entry)
+node cli.js hd-file video.mp4 --out out.mp4 # upload + HD + download  (main entry)
 node cli.js hd      https://host/v.mp4 --out out.mp4
 node cli.js render  photo.jpg --feature super-res --gear 2k --out photo-2k.jpg
-node cli.js features                          # list the named standalone features
-node cli.js upload  video.mp4                 # upload only, print the storage URL
-node cli.js quality_init                      # HD feature list (63001 高清, 63002 超清, …)
+node cli.js features # list the named standalone features
+node cli.js upload  video.mp4 # upload only, print the storage URL
+node cli.js quality_init # HD feature list (63001 高清, 63002 超清, …)
 node cli.js func_list
 node cli.js sign /builtin_material/localize a b
 node cli.js delivery ai_repair https://host/v.mp4
 node cli.js query <msg_id>
-node cli.js progress <msg_id>                 # live status for a running task
+node cli.js progress <msg_id> # live status for a running task
 ```
 
 Options:
@@ -162,7 +162,7 @@ node cli.js hd-file photo.jpg --photo --out photo_hd.jpg
 import { WinkHD } from 'wink-hd';
 
 // video: 720p -> 1080p
-await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' });   // registers a gid if needed
+await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' }); // registers a gid if needed
 
 // image: 720x720 -> 1440x1440
 await new WinkHD({ video: false })
@@ -182,7 +182,7 @@ the app, not arbitrary choices.
 
 | setting | default | source |
 |---|---|---|
-| `client_id` (request) | `1189857476` | H5/MTCP client id (`w94.java`) — the record the server authorises |
+| `client_id` (request) | `1189857476` | H5/MTCP client id (`w94.java`) - the record the server authorises |
 | signing clientId | `6363893335161044992` | the `v9k` interceptor shipped with the vesdk retrofit |
 | `version` | `3.22.5` | app versionName |
 | `vesdk_version` | `7.11.4` | `tyk.j()` |
@@ -206,7 +206,7 @@ the app, not arbitrary choices.
 
 `{"1":{}}` is the app's **"HD / dasar"** state: only the quality operation is enabled
 with `QUALITY_REPAIR_VIDEO_LEVEL_1` (levelIndex 1). Levels 1 and 2 carry no extra
-`AiRepairParam` fields — the app serialises an all-null object, i.e. `{}`.
+`AiRepairParam` fields - the app serialises an all-null object, i.e. `{}`.
 
 ### Operations
 
@@ -291,7 +291,7 @@ High level, with the same option shape as `settings.json` (no file needed):
 import { render } from 'wink-hd';
 
 const res = await render('photo.jpg', {
-  feature: 'super-res',          // key from `node cli.js features`
+  feature: 'super-res', // key from `node cli.js features`
   gear: '4k',
   output: { download: true, file: 'photo-4k.jpg' },
   poll_ms: 5000,
@@ -310,7 +310,7 @@ const res = await hd.render('photo.jpg');
 High level HD path remains available:
 
 ```js
-const hd = new WinkHD();   // or { settings: true }
+const hd = new WinkHD(); // or { settings: true }
 
 const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 ```
@@ -318,8 +318,8 @@ const res = await hd.hdFile('video.mp4', { out: 'out.mp4' });
 Lower level pieces remain available:
 
 ```js
-const up  = await hd.upload('video.mp4');            // -> { url, storage, policy }
-const res = await hd.process(up.url, {               // -> { msgId, result, raw }
+const up = await hd.upload('video.mp4'); // -> { url, storage, policy }
+const res = await hd.process(up.url, { // -> { msgId, result, raw }
   operations: [{ kind: 'quality', level: 1 }, { kind: 'denoise', level: 2 }],
   onProgress: (p, n) => console.log(n, p.error_code),
 });
@@ -362,7 +362,7 @@ the `VesdkClient` options. Runnable examples for each entry point live in
 * the signer matches the Python reference on 50 random inputs (0 mismatches),
   and is accepted by the live server (`code:0`);
 * `type=22` without `quality_ai_params` is rejected (`invalid quality_ai_params`),
-  with `{"1":{}}` it is accepted — matching the Java branch that only fills the
+  with `{"1":{}}` it is accepted - matching the Java branch that only fills the
   parameter for `CloudType.AI_REPAIR`;
 * full guest run: upload → delivery → query → 1080×1080 result.
 
@@ -425,7 +425,7 @@ The full reverse-engineering write-up lives in [`docs/`](docs/README.md):
 ## Disclaimer
 
 For research and interoperability only. It talks to third-party production services
-without an account — use it responsibly and respect Meitu's terms of service. No
+without an account - use it responsibly and respect Meitu's terms of service. No
 Wink code or assets are redistributed here; only the protocol behaviour was
 reimplemented.
 

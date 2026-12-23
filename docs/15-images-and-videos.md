@@ -1,4 +1,4 @@
-# 15 — HD for images and videos
+# 15 - HD for images and videos
 
 Practical guide to running the effect on either media type, via the CLI, the
 module API, or raw requests. The difference is small but the server is strict
@@ -107,7 +107,7 @@ Levels are shared by both media types except for the polling key:
 | 1 | HD / 高清 | `1` | `2` |
 | 2 | super-HD / 超清 | `11` | `12` |
 | 3 | portrait / 人像增强 | `13` (+ `open_degree`) | `24` |
-| 4 | AI ultra-HD / AI超清 (video only) | `54` | — |
+| 4 | AI ultra-HD / AI超清 (video only) | `54` | - |
 
 ## Verifying a request without sending it
 

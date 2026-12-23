@@ -1,11 +1,11 @@
-# 09 — Identity and guest access
+# 09 - Identity and guest access
 
 Three different identifiers appear in Wink's requests. Only two matter to
 `wink-hd`, and neither requires a login.
 
 ## The three identifiers
 
-### `client_id` — application record
+### `client_id` - application record
 
 Added by the `jwa` interceptor as a query/body parameter. In the app it is
 `f4d.a.a()` (the account SDK client id, read from the `ACCOUNT_CLIENT_ID`
@@ -17,7 +17,7 @@ and `WebviewActivity`'s bridge hands `clientId = "1189857476"` to H5 pages).
 sending only the 19-digit signing id instead is rejected with
 `1000 未授权的应用app_id`.
 
-### `gid` — device identity
+### `gid` - device identity
 
 A **numeric string**. The server uses it to attribute the task and to throttle
 per device. The app gets a real `gid` from Meitu's analytics SDK
@@ -64,14 +64,14 @@ Two different limits exist, and only one of them is about `gid`:
   second attempt is accepted, and only widens the delay afterwards.
 
 That is the whole reason a login is unnecessary. The `gid` limit is per device, so
-rotating to a fresh numeric value clears it — `src/hd.js` does that automatically
+rotating to a fresh numeric value clears it - `src/hd.js` does that automatically
 with exponential backoff.
 
-### `Gnum-Token` / `Access-Token` — headers
+### `Gnum-Token` / `Access-Token` - headers
 
-* `Access-Token` — an account session. Optional; when present its value is folded
+* `Access-Token` - an account session. Optional; when present its value is folded
   into the signature (`v9k` includes it).
-* `Gnum-Token` — the analytics device token (`nal.e(false)`), sent as a header and
+* `Gnum-Token` - the analytics device token (`nal.e(false)`), sent as a header and
   also signed. It is optional for the delivery path.
 
 The `func_limit_*` quota endpoints do require a valid device token: without it
@@ -85,8 +85,8 @@ by Meitu's analytics SDK:
 ```
 i2p (UpdateGidTokenHandler)
   └─ s0p (GidTokenNetWrapper)          builds the request JSON
-       ├─ qyo → c2p   POST {gondar}/refresh_gid     # creates/refreshes the gid
-      └─ s0p → i2p   POST {gondar}/token/refresh   # token for that gid
+       ├─ qyo → c2p   POST {gondar}/refresh_gid # creates/refreshes the gid
+      └─ s0p → i2p   POST {gondar}/token/refresh # token for that gid
             └─ tro (BaseNetWrapper)   AES-CBC body in an RSA-signed frame
                  → zzo { state, ex, tk, cs, dm }   (tk = the token)
 ```
@@ -94,7 +94,7 @@ i2p (UpdateGidTokenHandler)
 Hosts come from `com/teemo/setup/TeemoConfigFactory.java`; the keys are string
 resources (`teemo_app_key`, `teemo_rsa_key`, `teemo_et_version`). Both payloads,
 the frame, and the source of every device field are documented in
-[12 — gid registration](12-analytics-ugtr-protocol.md). `src/gid.js` implements the
+[12 - gid registration](12-analytics-ugtr-protocol.md). `src/gid.js` implements the
 framing and registers a device with `mintGid()`.
 
 Getting that to work took a while: this client sent the AES key where `tro.c()`
@@ -103,15 +103,15 @@ puts the IV, so the server could not decrypt anything and answered a bare
 outsiders, and led to a stretch of testing that blamed `gid` registration, the
 network, and the IP. Once the two fields were the right way round, registration
 returned a `gid` immediately. See
-[12 — gid registration](12-analytics-ugtr-protocol.md#the-bug-header-carries-the-iv-not-the-key).
+[12 - gid registration](12-analytics-ugtr-protocol.md#the-bug-header-carries-the-iv-not-the-key).
 
 The gate itself is real: the server serves an **unregistered** id from a small
-pool (measured 8/20, and 3/20 – 0/10 in other runs), while an id that came out of
+pool (measured 8/20, and 3/20 - 0/10 in other runs), while an id that came out of
 registration is served almost always (10/10, 9/10). `mintGid()` produces one, so
 `wink-hd` registers a device on first use and keeps that id.
 
-When a delivery is refused with 1999 anyway — a device id can cool down after a
-burst — `deliverWithRetry` does not wait: it registers a fresh device and retries
+When a delivery is refused with 1999 anyway - a device id can cool down after a
+burst - `deliverWithRetry` does not wait: it registers a fresh device and retries
 immediately, which normally succeeds (measured 1.5 s end to end). The paced retries
 only start if that fresh id is refused too.
 

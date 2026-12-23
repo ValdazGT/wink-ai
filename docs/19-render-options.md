@@ -1,4 +1,4 @@
-# 19 — Render options for the module
+# 19 - Render options for the module
 
 `settings.json` is the CLI's configuration file. The module takes the same shape
 as an **options object** instead, so a script can pass everything `settings.json`
@@ -10,8 +10,8 @@ carries (or a single `feature` key) without touching a file.
 import { render } from 'wink-hd';
 
 const res = await render('photo.jpg', {
-  feature: 'super-res',          // key from `node cli.js features`
-  gear: '4k',                    // 1080p | 2k | 4k | 8k
+  feature: 'super-res',
+  gear: '4k',
   output: { download: true, file: 'photo-4k.jpg' },
   poll_ms: 5000,
 });
@@ -19,9 +19,9 @@ const res = await render('photo.jpg', {
 
 `render` (or `new WinkHD().render(input, options)`) accepts:
 
-* a local path (`'photo.jpg'`) — uploaded through Wink's own storage first;
-* an `http(s)` URL — used directly as `source_url`;
-* `{ path }` / `{ url }` — explicit.
+* a local path (`'photo.jpg'`) - uploaded through Wink's own storage first;
+* an `http(s)` URL - used directly as `source_url`;
+* `{ path }` / `{ url }` - explicit.
 
 Everything in `options` uses the `settings.json` names, including the nested
 groups; the flat camelCase names (`pollMs`, `openDegree`, `uploadType`, …) are
@@ -33,22 +33,23 @@ These are the same keys `settings.json` documents in place:
 
 ```js
 {
-  scenario: 'ai_repair',              // ai_repair | pro | quality_hd | plain
+  scenario: 'ai_repair',
   operations: [{ kind: 'quality', level: 1 }],
-  open_degree: null,                  // strength for quality level 3
-  video: true,                        // true = video (22), false = photo (23)
+  open_degree: null,
+  video: true,
   media_info: '{}',
   j420_trans: 0,
 
-  feature: '',                        // named standalone feature (sets scenario/type/video/params)
-  gear: '',                           // feature gear, e.g. super-res: 1080p | 2k | 4k | 8k
-  params: {},                         // extra delivery form fields, e.g. { sr_mode: 2 }
+  feature: '',
+  gear: '',
+  params: {},
 
   upload: {
-    type: '',                         // derive from the file when empty
-    provider: 'qiniu',                // qiniu | oss
+    type: '',
+    provider: 'qiniu',
     app_version: '3.22.5',
-    filename: '', mime: '',
+    filename: '',
+    mime: '',
   },
 
   client_id: '1189857476',
@@ -61,15 +62,17 @@ These are the same keys `settings.json` documents in place:
   timeout_ms: 900000,
   retries: 6,
 
-  input: { path: '', url: '' },       // used when render is called without an input
+  input: { path: '', url: '' },
   output: { download: true, file: 'out.mp4' },
 }
 ```
 
+`settings.json` documents what each key does in place; the names are the same.
+
 When `feature` is present it wins over `scenario`/`type`/`video`: the resolver
 fills `scenario: 'plain'`, the feature's wire `type`, its media kind, and its
 default `params`, then merges `gear` and your own `params` on top. Extra form
-fields can also be given as a `"sr_mode:2,material_id:123"` string — the same
+fields can also be given as a `"sr_mode:2,material_id:123"` string - the same
 syntax the CLI uses with `--params`.
 
 Precedence: explicit options > constructor options > `settings` object/file.
@@ -88,7 +91,7 @@ The CLI path is unchanged: `node cli.js ... --settings file.json` plus flags.
 ## Named features on the CLI
 
 ```sh
-node cli.js features                          # list keys, wire type, media, gears
+node cli.js features # list keys, wire type, media, gears
 node cli.js render photo.jpg --feature super-res --gear 2k --out photo-2k.jpg
 node cli.js render clip.mp4 --feature frame-interpolation --out clip-60fps.mp4
 node cli.js hd-file photo.jpg --feature text-erase --dry-run

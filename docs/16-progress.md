@@ -1,11 +1,11 @@
-# 16 — Watching render progress
+# 16 - Watching render progress
 
 How to see what a cloud task is doing between `delivery` and the result URL, and
 what the server actually exposes.
 
 ## Short answer
 
-`GET /meitu_ai/query` is the only status source. It is a poll endpoint — there is
+`GET /meitu_ai/query` is the only status source. It is a poll endpoint - there is
 no websocket, no callback to the client, and no `progress` field. What it returns
 while a task runs:
 
@@ -84,7 +84,7 @@ const snap = progressSnapshot(queryResponse, predictElapsed);
 
 const res = await watch(client, msgId, {
   pollMs: 3000,
-  predictElapsed,                       // from the delivery response
+  predictElapsed, // from the delivery response
   onProgress: (snap, raw, n) => console.log(n, snap.state, snap.percent, snap.stages),
 });
 ```
@@ -135,18 +135,18 @@ Both are signed like every other request; neither is needed to produce a result.
 
 | code | meaning |
 |---|---|
-| `29901` | record not visible yet — keep polling |
+| `29901` | record not visible yet - keep polling |
 | `29900` | `RECORD_NOT_FOUND`, e.g. polling a `msg_id` that never existed (`undefined`) |
 | `21202` | worker could not fetch `source_url` |
 | `0` + empty `media_info_list` | still running |
 
 ## Practical notes
 
-* Poll every 3–5 s. Faster polling does not reveal more; the worker's timings are
+* Poll every 3-5 s. Faster polling does not reveal more; the worker's timings are
   coarse (`hd_time_cost` in ms, often `0`).
-* Tasks from Meitu's own storage finish in 1–5 s for 720p/1080p inputs, so a
+* Tasks from Meitu's own storage finish in 1-5 s for 720p/1080p inputs, so a
   progress bar is rarely visible. The 127 s task in
-  [11 — Experiments](11-experiments.md) was a remote source being downloaded by
+  [11 - Experiments](11-experiments.md) was a remote source being downloaded by
   the worker.
 * If `reopen_flag` is `1`, the server reused an existing task for the same input;
   the response can be immediate.

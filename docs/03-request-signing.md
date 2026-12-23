@@ -1,7 +1,7 @@
-# 03 — Request signing
+# 03 - Request signing
 
-Every `vesdk.meitu.com` request carries three extra parameters — `sig`,
-`sigTime`, `sigVersion` — produced by `lib/arm64-v8a/libnativeff.so`. This chapter
+Every `vesdk.meitu.com` request carries three extra parameters - `sig`,
+`sigTime`, `sigVersion` - produced by `lib/arm64-v8a/libnativeff.so`. This chapter
 derives that algorithm from scratch.
 
 ## 3.1 Java entry points
@@ -10,7 +10,7 @@ derives that algorithm from scratch.
 
 ```java
 public class ElfReader {
-    static { kpo.c(); }                     // loads the native library
+    static { kpo.c(); } // loads the native library
 
     public static String[] a(String path, byte[][] values, String clientId) {
         return nativeReadElfV1(path, values, clientId);
@@ -52,7 +52,7 @@ fallback (`wxi.a(context, name)`).
 
 ```java
 public static SigEntity generatorSig(String path, String[] values, String clientId) {
-    byte[][] b = ...;                       // values[i].getBytes()
+    byte[][] b = ...; // values[i].getBytes()
     return buildSigEntity(ElfReader.a(path, b, clientId));
 }
 private static SigEntity buildSigEntity(String[] r) {
@@ -174,32 +174,32 @@ Reconstructed pseudocode:
 ```c
 // 1. version check
 if (param_4.compare("1.2") != 0)
-    param_4 = <empty>;                       // .bss 0x2bef8 (the "1.3" branch)
+    param_4 = <empty>; // .bss 0x2bef8 (the "1.3" branch)
 
 // 2. sigTime
 gettimeofday(&tv, NULL);
 snprintf(buf, 100, "%lu", tv.tv_sec * 1000 + tv.tv_usec / 1000);
 if (param_7 & 1)
-    param_3.assign(buf);                     // sigTime = decimal milliseconds
+    param_3.assign(buf); // sigTime = decimal milliseconds
 
 // 3. key special-case
-FUN_0010d3dc(param_6, param_4);              // see 3.6
+FUN_0010d3dc(param_6, param_4); // see 3.6
 
 // 4. derive the secret
 std::string derived;
 if ((param_7 & 1) == 0) {
-    derived = param_6;                       // unused path
+    derived = param_6; // unused path
 } else {
-    std::string tmp = FUN_0010cc2c(param_6);  // table lookup (3.5)
-    derived = FUN_0010d5fc(tmp);              // copy/transform
+    std::string tmp = FUN_0010cc2c(param_6); // table lookup (3.5)
+    derived = FUN_0010d5fc(tmp); // copy/transform
 }
 
 // 5. assemble
-std::sort(param_2.begin(), param_2.end());    // bytewise operator<
+std::sort(param_2.begin(), param_2.end()); // bytewise operator<
 std::string msg = param_1;
 for (v : param_2) msg += v;
 msg += derived;
-msg += param_3;                              // sigTime
+msg += param_3; // sigTime
 
 // 6. hash + encode (FUN_0011382c)
 char out[64] = {0};
@@ -210,7 +210,7 @@ FUN_0011382c(md5(data(msg), len(msg)), out);
 for (i = 0; i <= 31; i += 2)
     swap(out[i], out[i+1]);
 
-param_5.assign(out);                         // sig
+param_5.assign(out); // sig
 ```
 
 ### The MD5 emitter
@@ -236,14 +236,14 @@ the usual lowercase hex, and step 7 above then swaps each pair of digits.
 Without the swap the server replies `sig校验失败`. Concretely, for a digest byte
 `0xAB` the emitted `"ab"` becomes `"ba"`, so the final signature is not a normal
 MD5 hex string. This was confirmed experimentally (see
-[11 — Experiments](11-experiments.md), "no swap" row).
+[11 - Experiments](11-experiments.md), "no swap" row).
 
-### `FUN_0011b7d8` — building the result
+### `FUN_0011b7d8` - building the result
 
 ```
-FUN_0010d4b0(param_6) -> jstring   // sig   (out param_4 of ceb0)
-FUN_0010d4b0(param_5) -> jstring   // version
-FUN_0010d4b0(param_4) -> jstring   // sigTime
+FUN_0010d4b0(param_6) -> jstring // sig   (out param_4 of ceb0)
+FUN_0010d4b0(param_5) -> jstring // version
+FUN_0010d4b0(param_4) -> jstring // sigTime
 String[0] = sig ; String[1] = version ; String[2] = sigTime
 ```
 
@@ -257,21 +257,21 @@ starting at the `.bss` symbol `0x2bf10`. Each record is two `std::string`s
 
 ```
 struct Entry {
-    std::string hash;    // +0x00  (keyed hash of the clientId)
-    std::string value;   // +0x18  (the secret used in the payload)
+    std::string hash; // +0x00  (keyed hash of the clientId)
+    std::string value; // +0x18  (the secret used in the payload)
 };
 ```
 
 Pseudocode:
 
 ```c
-std::string lookup(const std::string& key) {          // returns via x8 (sret)
+std::string lookup(const std::string& key) { // returns via x8 (sret)
     for (int i = 0; i < 0x6c; i++) {
         Entry* e = (Entry*)(0x2bf10 + i * 0x30);
-        if (FUN_0010cce4(e, key) == 0)                // match
-            return std::string(e->value);             // e+0x18
+        if (FUN_0010cce4(e, key) == 0) // match
+            return std::string(e->value); // e+0x18
     }
-    return std::string("");                           // FUN_0010cb18 fallback
+    return std::string(""); // FUN_0010cb18 fallback
 }
 ```
 
@@ -279,7 +279,7 @@ std::string lookup(const std::string& key) {          // returns via x8 (sret)
 16-byte value against the entry's first field with `FUN_0010dfc0`, i.e. the table
 is keyed by a *hash*, not by the plaintext clientId. That is irrelevant for the
 reimplementation, because the entries themselves are enumerated in
-[04 — Secret table](04-secret-table.md).
+[04 - Secret table](04-secret-table.md).
 
 The table is built at load time by `FUN_00109fd0` @ `0x9fd0` from string literals
 in `.rodata`; see the next chapter.
@@ -292,7 +292,7 @@ in `.rodata`; see the next chapter.
 if (key.length() < 5) {
     if (strcmp(key.c_str(), *(char**)(DAT_0012d350 + 0x88)) == 0) {
         key     = "10000";
-        version = "1.3";               // rodata 0x4677
+        version = "1.3"; // rodata 0x4677
     }
 }
 ```
@@ -330,4 +330,4 @@ This is exactly what `src/sig.js` implements.
 | `6363893335257513984` | `OpCbWDVVvzoui95M` | `tyk` subscription (MTSub) |
 | `6184556633574670337` | `qsF=+BcElEWFulmW` | vesdk retrofit variants (`lg9`, `hig`, …) |
 
-The whole set is in [04 — Secret table](04-secret-table.md).
+The whole set is in [04 - Secret table](04-secret-table.md).

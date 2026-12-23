@@ -1,4 +1,4 @@
-# 07 — Upload
+# 07 - Upload
 
 The cloud worker downloads `source_url` itself, so the file must be reachable
 **from Meitu's network**. Hosting it anywhere public is not enough.
@@ -75,9 +75,9 @@ public static final String[] d = {
 An array of providers in preference order. Each provider has a `key` (object
 path), `url` (upload endpoint) and credentials:
 
-* **qiniu** — `token` is an upload token whose policy embeds a `mimeLimit`; the
+* **qiniu** - `token` is an upload token whose policy embeds a `mimeLimit`; the
   token decides which MIME types are accepted.
-* **oss** — Aliyun STS credentials (`access_key`, `secret_key`, `session_token`)
+* **oss** - Aliyun STS credentials (`access_key`, `secret_key`, `session_token`)
   plus `bucket`, `region`, `is_public`. `url` is `https://upload.meitudata.com`.
 
 Note the MIME allowlist: `vesdk-wink-video` accepts `video/*;application/octet-stream;text/plain`,
@@ -97,17 +97,17 @@ carries the final `url` (a private-bucket URL with a signed query
 
 `src/upload.js`:
 
-* `requestPolicy(opts)` — GET + signature, tries both strategy hosts.
-* `uploadBuffer(data, opts)` — Qiniu multipart upload; Aliyun OSS SigV4 `PUT`
+* `requestPolicy(opts)` - GET + signature, tries both strategy hosts.
+* `uploadBuffer(data, opts)` - Qiniu multipart upload; Aliyun OSS SigV4 `PUT`
   as a fallback when the policy only offers `oss`.
-* `uploadFile(path, opts)` — reads from disk and calls `uploadBuffer`.
+* `uploadFile(path, opts)` - reads from disk and calls `uploadBuffer`.
 
 Policy selection helpers:
 
-* `defaultUploadType(file, video)` — `--photo` forces the photo policy; otherwise
+* `defaultUploadType(file, video)` - `--photo` forces the photo policy; otherwise
   the file extension decides; defaults to the video policy.
-* `defaultSuffix(file, type)` — extension, falling back to `mp4` / `jpg`.
-* `guessMime(file)` — content type for the multipart part.
+* `defaultSuffix(file, type)` - extension, falling back to `mp4` / `jpg`.
+* `guessMime(file)` - content type for the multipart part.
 
 ## Verified
 

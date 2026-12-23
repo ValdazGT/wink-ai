@@ -1,8 +1,8 @@
-# 04 — Secret table
+# 04 - Secret table
 
 `libnativeff.so` contains a table of **108** `clientId → secret` pairs. The signer
 looks up the signing clientId in this table and appends the secret to the signed
-payload (see [03 — Request signing](03-request-signing.md)).
+payload (see [03 - Request signing](03-request-signing.md)).
 
 ## Where it lives
 

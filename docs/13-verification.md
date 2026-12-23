@@ -1,4 +1,4 @@
-# 13 — Verification
+# 13 - Verification
 
 How each claim in this documentation was established, and what would falsify it.
 
@@ -10,12 +10,12 @@ There are two implementations of the signer:
 * `tools/vesdk_sig.py` (reference, used only for checks)
 
 They were written from the same disassembly but share no code. A parity harness
-feeds both 50 random inputs (random path, 1–6 random value strings, fixed
+feeds both 50 random inputs (random path, 1-6 random value strings, fixed
 timestamp) and compares the signatures:
 
 ```
 node -e "…sign…"            > /tmp/ns.txt
-python3 - <<'PY'            # compares every line
+python3 - <<'PY' # compares every line
 …
 PY
 # -> mismatches: 0
@@ -60,7 +60,7 @@ The upload flow was validated by observing all three stages:
    `type=vesdk-wink-video` combination is the one the app uses).
 2. The Qiniu multipart upload returns a `url` on
    `oss-vesdk-wink-priv.meitudata.com`.
-3. A delivery using that URL is processed by the worker, proving it is reachable —
+3. A delivery using that URL is processed by the worker, proving it is reachable -
    contrast with third-party hosts that fail with `21202`.
 
 ## End-to-end
@@ -87,7 +87,7 @@ for f in cli.js src/*.js index.mjs examples/*.mjs; do node --check "$f"; done
 node -e "const s=require('./src/settings');const r=s.loadSettings();console.log(s.validate(r.settings))"
 node -e "console.log(Object.keys(require('./src/index')).length)"
 node --input-type=module -e "import {WinkHD,sign} from './index.mjs'; console.log(typeof WinkHD, typeof sign)"
-node cli.js quality_init            # live smoke test
+node cli.js quality_init # live smoke test
 node examples/lowlevel.mjs
 ```
 
@@ -99,6 +99,6 @@ most sensitive code.
 * `pro` and `quality_hd` delivery bodies: derived from the decompiled builder but
   never sent end to end.
 * Duration/size edge cases beyond the tested inputs (see
-  [10 — Limits](LIMITS.md)).
+  [10 - Limits](LIMITS.md)).
 * The analytics token protocol: the request is well formed but the server refuses
   guest payloads, so it has no successful run to point at.

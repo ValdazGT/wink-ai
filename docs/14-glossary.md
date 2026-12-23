@@ -1,4 +1,4 @@
-# 14 — Glossary
+# 14 - Glossary
 
 Obfuscated names recovered from the decompiled dex, with what they actually are.
 Useful when grepping the sources in this repository or in a fresh decompile.

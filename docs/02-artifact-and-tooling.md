@@ -1,4 +1,4 @@
-# 02 — Artifact and tooling
+# 02 - Artifact and tooling
 
 ## The artifact
 
@@ -110,7 +110,7 @@ mind everywhere: the document quotes file/virtual addresses as they appear in
 
 The app is arm64-only, so the emulator needs an ARM translator. What runs it:
 
-* image `system-images;android-32;google_apis;x86_64` — API 32 (Android 12L)
+* image `system-images;android-32;google_apis;x86_64` - API 32 (Android 12L)
   google_apis ships `libndk_translation.so`; API 33 dropped it and API 30 is below
   the app's `minSdk` 32.
 * the arm64 split (`split_config.arm64_v8a`) still installs and runs through the
@@ -118,7 +118,7 @@ The app is arm64-only, so the emulator needs an ARM translator. What runs it:
 * `/dev/kvm` must be present; boot takes ~90 s on a 720×1280 AVD.
 
 Driving the UI from a script is the slow part. `adb shell uiautomator dump` is the
-only reliable eye — screenshots are useless for machine decisions here, and a
+only reliable eye - screenshots are useless for machine decisions here, and a
 *stale* dump silently makes every tap land on the previous screen, so always dump
 immediately before tapping (`/tmp/tap2.sh` in the working notes does dump → parse
 → tap in one go).
@@ -128,11 +128,11 @@ immediately before tapping (`/tmp/tap2.sh` in the working notes does dump → pa
 * The API the app talks to is Retrofit over an **obfuscated** okhttp copy:
   `defpackage.pbj` = `Request`, `pbj$a` = builder, `f7h` = `OkHttpClient`,
   `tbj` = `RequestBody`, `h84` = `okio.Buffer`. The unrenamed names
-  (`okhttp3.Request$Builder`) do not resolve on device — classes live in the
+  (`okhttp3.Request$Builder`) do not resolve on device - classes live in the
   *default* package, so `Java.use('f7h')`, not `Java.use('defpackage.f7h')`.
 * Do **not** try to hook the Retrofit interface method (`zhm.n` for
   `/meitu_ai/delivery`). Frida reports `[ok] zhm.n 1` and then never fires: an
-  interface method has no implementation to replace. Hook a concrete layer — the
+  interface method has no implementation to replace. Hook a concrete layer - the
   app's own request helper (`k7h.b(String, byte[])`) catches most calls, or
   `f7h.a(pbj)` catches everything that goes through the vesdk client.
 * Attach (`frida -U -p <pid>`) suspends the app's threads and the UI stops

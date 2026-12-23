@@ -1,4 +1,4 @@
-# 06 — Delivery: `POST /meitu_ai/delivery`
+# 06 - Delivery: `POST /meitu_ai/delivery`
 
 The task submission endpoint. Everything here mirrors
 `RealCloudHandler.delivery()` → `zhm.n(...)` (declared at `defpackage/zhm.java:278`)
@@ -15,7 +15,7 @@ Content-Type: application/x-www-form-urlencoded
 ```
 
 The `FieldMap` is the task's extra params (`task.i0` merged with `task.H`), plus
-`size`. Everything sent — including the signed client params — goes into the
+`size`. Everything sent - including the signed client params - goes into the
 signature input, so the signature covers the whole body.
 
 ## Fields
@@ -24,7 +24,7 @@ In declaration order. "app source" is the Kotlin/Java producer.
 
 | # | field | app source | notes |
 |---|---|---|---|
-| 1 | `type` | `gd5.m(task)` | **polling type, not CloudType id** — see below |
+| 1 | `type` | `gd5.m(task)` | **polling type, not CloudType id** - see below |
 | 2 | `return_ext` | `buildReturnExtForDelivery` | `1` marks "return the media, not just metadata" |
 | 3 | `media_info` | `VideoEditCache.mediaInfo` | JSON descriptor of the source; `{}` is accepted |
 | 4 | `source_url` | `task.e0` | the uploaded media URL |
@@ -55,7 +55,7 @@ In declaration order. "app source" is the Kotlin/Java producer.
 | 29 | `smile_mode` | `buildSmileModeForDelivery` | |
 | 30 | `preview` | `buildPreviewForDelivery` | |
 | 31 | `invoke_from` | `q89.r(task.P0)` | call-site marker |
-| 32 | `x-mtcc-client` | — | **header**, not a field |
+| 32 | `x-mtcc-client` | - | **header**, not a field |
 | 33 | `retouch_ai_params` | `buildRetouchAiParamsForDelivery` | |
 | 34 | `extra_media_list` | `buildExtraMediaListForDelivery` | |
 | 35 | `media_info_list` | `buildMediaInfoListForDelivery` | |
@@ -80,7 +80,7 @@ not the `CloudType` id. Where that value comes from depends on the feature:
 
 * the repair family derives it from hard-coded levels (22 video / 23 photo / 124
   / 212);
-* legacy gears set it to `CloudType.getId()` — super resolution `5`/`6`, denoise
+* legacy gears set it to `CloudType.getId()` - super resolution `5`/`6`, denoise
   `7`/`8`;
 * newer, server-configured gears copy the server's `ai_type`, which is the
   `function_type` printed by **`GET /subscribe/func_list`** (old photo repair 174,
@@ -88,7 +88,7 @@ not the `CloudType` id. Where that value comes from depends on the feature:
   place to look for a candidate number.
 
 The two spaces overlap, so a number can exist in both and mean different things;
-[18 — Standalone cloud features](18-free-features.md) lists the numbers that were
+[18 - Standalone cloud features](18-free-features.md) lists the numbers that were
 verified to actually render.
 
 `VideoEditCache.getCloudType()` maps a polling type back to `CloudType` for the
@@ -101,12 +101,12 @@ repair family:
 | `23` | `AI_REPAIR` (photo) | 14 |
 | `123, 124, 246` | `AI_REPAIR_PRO` | 46 |
 | `212` | `AI_REPAIR_PRO` video, `ai_repair_algorithm_version == 1` | 46 |
-| `115` | (from 71 / 104) | — |
+| `115` | (from 71 / 104) | - |
 
 The switch that produced that table only runs for tasks whose `cloudType` is 0,
 i.e. it is a repair-family fallback; the same small numbers are also used by
 standalone features (`12` 色调统一, `14` 夜景提升中档, `23` 去频闪, `124` 调色/去灰),
-and the server — not this table — decides what a number means.
+and the server - not this table - decides what a number means.
 
 Other mappings seen in the switch: `5 → 5 VIDEO_SUPER`, `6 → 6`, `9 → 7
 VIDEO_DENOISE`, `14 → 9 COLOR_ENHANCE`, `19 → 20 NIGHT_VIEW`,
@@ -117,12 +117,12 @@ VIDEO_DENOISE`, `14 → 9 COLOR_ENHANCE`, `19 → 20 NIGHT_VIEW`,
 Three different numbers are attached to the same feature and they are easy to
 trade for each other:
 
-* `CloudType`'s **ordinal** — `new CloudType(name, ordinal, id, protocol)`'s second
+* `CloudType`'s **ordinal** - `new CloudType(name, ordinal, id, protocol)`'s second
   argument. `AI_REPAIR` is ordinal 15, `DEFOGGING` 47, `CUT_OUT_SEGMENT` 49,
   `VIDEO_3D_PHOTO` 6.
-* `CloudType`'s **id** — the third argument. `AI_REPAIR` is 14, `DEFOGGING` 43,
+* `CloudType`'s **id** - the third argument. `AI_REPAIR` is 14, `DEFOGGING` 43,
   `CUT_OUT_SEGMENT` 44, `VIDEO_3D_PHOTO` 4.
-* The catalog's **`function_type`** — from `GET /subscribe/func_list`. This is
+* The catalog's **`function_type`** - from `GET /subscribe/func_list`. This is
   neither of the above and is the wire type only for the newer gears that take
   their polling type from server data (old photo repair 174, color unify 12); the
   legacy gears ignore it (super resolution is `CloudType` id 6, although the
@@ -137,8 +137,8 @@ For the repair family the polling type is a fourth thing again: `AI_REPAIR` is o
 `buildQualityAiParamsForDelivery`:
 
 ```java
-if (cloudTask.E() != CloudType.AI_REPAIR) return null;   // engine gate
-return new Gson().toJson(cloudTask.n1);                  // Map<Integer, AiRepairParam>
+if (cloudTask.E() != CloudType.AI_REPAIR) return null; // engine gate
+return new Gson().toJson(cloudTask.n1); // Map<Integer, AiRepairParam>
 ```
 
 * Sent **only** for the AI-repair engine. For `AI_REPAIR_PRO` it is `null`
@@ -205,7 +205,7 @@ Live confirmation:
 
 A numeric `gid` is the only identity needed. `client_id` selects the application
 record; `wink-hd` sends the H5/MTCP id `1189857476` because the server accepts it
-for these routes. See [09 — Identity and guest access](09-identity-and-guest.md).
+for these routes. See [09 - Identity and guest access](09-identity-and-guest.md).
 
 ## Code map
 

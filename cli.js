@@ -21,49 +21,47 @@ function usage() {
   console.log(`wink-hd - vesdk.meitu.com client (HD / AI repair / standalone features)
 
 usage:
-  node cli.js hd-file [path]              upload the file via Wink's own storage,
-                                          then run HD (no account needed)
-  node cli.js hd [url]                    HD from an already-uploaded URL
-  node cli.js render <path|url>           upload if needed, then run --feature or
-                                          the scenario configured in settings.json
-  node cli.js features                    list the named render features
-  node cli.js upload [path]               upload only, print the storage URL
-  node cli.js quality_init                GET /meitu_ai/quality_init
-  node cli.js func_list                   GET /subscribe/func_list
-  node cli.js online_switch               GET /common/online_switch
-  node cli.js delivery <scenario> [url]   POST /meitu_ai/delivery
-  node cli.js query <msg_id>              GET /meitu_ai/query
-  node cli.js progress <msg_id>           poll one task and print live progress
-  node cli.js sign <path> [value...]      print sig/sigTime/sigVersion
-  node cli.js settings                    print the resolved settings
+  node cli.js hd-file [path] - upload the file, then run HD
+  node cli.js hd [url] - HD from an already-uploaded URL
+  node cli.js render <path|url> - upload if needed, then run --feature or the configured scenario
+  node cli.js features - list the named render features
+  node cli.js upload [path] - upload only, print the storage URL
+  node cli.js quality_init - GET /meitu_ai/quality_init
+  node cli.js func_list - GET /subscribe/func_list
+  node cli.js online_switch - GET /common/online_switch
+  node cli.js delivery <scenario> [url] - POST /meitu_ai/delivery
+  node cli.js query <msg_id> - GET /meitu_ai/query
+  node cli.js progress <msg_id> - poll one task and print live progress
+  node cli.js sign <path> [value...] - print sig/sigTime/sigVersion
+  node cli.js settings - print the resolved settings
 
 defaults come from settings.json (JSONC, see the comments in that file).
 every option can be overridden on the command line.
 
 options:
-  --settings <file>     settings file (default: ./settings.json)
-  --dry-run             print what would be sent, no network calls
-  --gid <numeric>       device id; default: register a new one (falls back to random)
-  --token <token>       account Access-Token (optional; signed too)
-  --ops <list>          operations, e.g. --ops quality:1,denoise:1,super:2
-  --level <n>           quality level 1..4 -> polling 1/11/13/54
-  --open-degree <n>     only applied to quality level 3
-  --photo               photo pipeline (type 23) instead of video (22)
-  --scenario <s>        ai_repair | pro | quality_hd | plain (needs --type)
-  --feature <name>      named feature from \`features\`, e.g. super-res, color-enhance,
-                        old-photo-restore, frame-interpolation, cutout
-  --gear <name>         feature gear where it exists (super-res: 1080p|2k|4k|8k)
-  --params <k:v,...>    extra delivery form fields, e.g. sr_mode:2,material_id:123
-  --sr-mode <1..4>      shorthand for --params sr_mode:<n>
-  --type <n>            force the wire type
-  --upload-type <t>     vesdk-wink-video | vesdk-wink-photo | vesdk-video | vesdk-photo
-  --provider <p>        qiniu | oss
-  --media-info <json>   media_info field (default {})
-  --j420 <0|1>          j420_trans field
-  --out <file>          download the result to <file> ("" disables)
+  --settings <file> - settings file (default: ./settings.json)
+  --dry-run - print what would be sent, no network calls
+  --gid <numeric> - device id; default: register a new one (falls back to random)
+  --token <token> - account Access-Token (optional; signed too)
+  --ops <list> - operations, e.g. --ops quality:1,denoise:1,super:2
+  --level <n> - quality level 1..4 -> polling 1/11/13/54
+  --open-degree <n> - only applied to quality level 3
+  --photo - photo pipeline (type 23) instead of video (22)
+  --scenario <s> - ai_repair | pro | quality_hd | plain (needs --type)
+  --feature <name> - named feature from \`features\`, e.g. super-res, color-enhance,
+      old-photo-restore, frame-interpolation, cutout
+  --gear <name> - feature gear where it exists (super-res: 1080p|2k|4k|8k)
+  --params <k:v,...> - extra delivery form fields, e.g. sr_mode:2,material_id:123
+  --sr-mode <1..4> - shorthand for --params sr_mode:<n>
+  --type <n> - force the wire type
+  --upload-type <t> - vesdk-wink-video | vesdk-wink-photo | vesdk-video | vesdk-photo
+  --provider <p> - qiniu | oss
+  --media-info <json> - media_info field (default {})
+  --j420 <0|1> - j420_trans field
+  --out <file> - download the result to <file> ("" disables)
   --poll-ms <n> --timeout-ms <n> --retries <n>
   --sign-id <id> --client-id <id>
-  --json                machine-readable output
+  --json - machine-readable output
 `);
 }
 

@@ -1,4 +1,4 @@
-# 05 — API reference
+# 05 - API reference
 
 Hosts, endpoints and parameters used by `wink-hd`, with the Retrofit declaration
 each one comes from.
@@ -27,7 +27,7 @@ Added by the `jwa` OkHttp interceptor (`HeaderInterceptor.kt`) to the query stri
 
 | key | value / source |
 |---|---|
-| `client_id` | `f7m.n` or `b73.J3()` = `f4d.a.a()` — the account client id. `wink-hd` sends the H5/MTCP id `1189857476`, which the server accepts |
+| `client_id` | `f7m.n` or `b73.J3()` = `f4d.a.a()` - the account client id. `wink-hd` sends the H5/MTCP id `1189857476`, which the server accepts |
 | `version` | app versionName (`3.22.5`) |
 | `vesdk_version` | `7.11.4` (`tyk.j()`) |
 | `client_language` | language code |
@@ -80,11 +80,11 @@ carry `function_type`, `function_code` (e.g. `wink.img_quality_hd`), `module`, `
 `aim.L`, `@jca("/common/online_switch")`. Returns a map of switches. Relevant keys
 observed live: `cloud_service_max_duration_config`,
 `exclusive_func_duration_limit`, `cloud_upload_config`, `cloud_meidou_limit_mode`,
-`cloud_service_quick_cut_config`. See [10 — Limits](LIMITS.md).
+`cloud_service_quick_cut_config`. See [10 - Limits](LIMITS.md).
 
 ### `POST /meitu_ai/delivery`
 
-The task submission endpoint. Full detail in [06 — Delivery](06-delivery.md).
+The task submission endpoint. Full detail in [06 - Delivery](06-delivery.md).
 
 ### `GET /meitu_ai/query`
 
@@ -96,7 +96,7 @@ Response carries `error_code`, `error_msg`, `duration`, `parameter`,
 | `error_code` | meaning |
 |---|---|
 | `0` | done (or in progress, see `media_info_list`) |
-| `29901` | task record not visible yet — keep polling |
+| `29901` | task record not visible yet - keep polling |
 | `21202` | the worker failed to fetch `source_url` (`error_msg` has the reason) |
 | others | task-level failure |
 
@@ -132,7 +132,7 @@ spend free uses; `wink-hd` does not call them (the delivery path worked without)
 
 ### Upload endpoints
 
-See [07 — Upload](07-upload.md).
+See [07 - Upload](07-upload.md).
 
 ## Retrofit interfaces referenced
 
