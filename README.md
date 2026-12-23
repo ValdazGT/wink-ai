@@ -27,7 +27,7 @@ saved: out.mp4 (26792100 bytes)
 Node.js 18+ (uses global `fetch`). No dependencies.
 
 ```bash
-git clone https://github.com/ValdazGT/wink-hd.git
+git clone https://github.com/Nixel/wink-hd.git
 cd wink-hd
 node cli.js quality_init # smoke test: needs no account
 ```
@@ -429,4 +429,4 @@ without an account - use it responsibly and respect Meitu's terms of service. No
 Wink code or assets are redistributed here; only the protocol behaviour was
 reimplemented.
 
-MIT © Valdaz
+MIT © Nixel
