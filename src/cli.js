@@ -315,19 +315,25 @@ async function main() {
     }
     if (!sourceUrl) { console.error('no source url'); process.exit(1); }
 
-    const res = await processVideo(await client(), sourceUrl, Object.assign({}, dOpts, {
+    const c = await client();
+    const res = await processVideo(c, sourceUrl, Object.assign({}, dOpts, {
       pollMs: opts.pollMs, timeoutMs: opts.timeoutMs, retries: opts.retries,
       rotateGid: opts.rotateGid,
-      onProgress: opts.json ? null : (p, n) => {
-        if (p && p.phase === 'delivery-retry') {
-          console.error(`delivery throttled (${p.code}), retry ${p.attempt}, gid=${p.gid}, wait ${p.waitMs}ms`);
-        } else if (p) {
+      onProgress: (p, n) => {
+        if (p && p.phase === 'gid-renew') {
+          if (!opts.gid && p.gid) cacheGid(p.gid);
+          if (!opts.json) console.error(`gid: ${p.gid} (renewed after ${p.code})`);
+        } else if (p && p.phase === 'delivery-retry') {
+          if (!opts.json) console.error(`delivery throttled (${p.code}), retry ${p.attempt}, gid=${p.gid}, wait ${p.waitMs}ms`);
+        } else if (p && !opts.json) {
           const ec = p.error_code;
           const alg = p.duration && p.duration.alg_process_time;
           console.error(`  poll ${n}: code=${ec} alg=${alg == null ? '-' : alg + 'ms'}`);
         }
       },
     }));
+    // Keep the device id that the queue actually accepted for the next run.
+    if (!opts.gid && c.gid) cacheGid(c.gid);
     if (opts.json) { console.log(JSON.stringify(res)); return; }
     console.log('msg_id: ' + res.msgId);
     console.log('result url: ' + res.result.media_data);
