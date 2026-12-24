@@ -2,27 +2,17 @@
 
 How each claim in this documentation was established, and what would falsify it.
 
-## Independent implementations
+## Signer validation
 
-There are two implementations of the signer:
+`src/sig.js` is the shipped signer. During reverse engineering an independent
+Python implementation (`tools/vesdk_sig.py`) was written from the same
+disassembly and cross-checked over 50 random inputs (random path, 1-6 random
+value strings, fixed timestamp); the result was `mismatches: 0`. The Python tool
+was removed to keep the repository single-language; the Node signer is covered
+by the fixed test vector in `test/exports.test.mjs`.
 
-* `src/sig.js` (shipped, used by the client)
-* `tools/vesdk_sig.py` (reference, used only for checks)
-
-They were written from the same disassembly but share no code. A parity harness
-feeds both 50 random inputs (random path, 1-6 random value strings, fixed
-timestamp) and compares the signatures:
-
-```
-node -e "…sign…"            > /tmp/ns.txt
-python3 - <<'PY' # compares every line
-…
-PY
-# -> mismatches: 0
-```
-
-Both are additionally validated against the server: a signature produced by either
-is accepted (`code 0`), and perturbing any ingredient (sort order, secret, nibble
+Signatures were also validated against the server: a correctly signed request is
+accepted (`code 0`), and perturbing any ingredient (sort order, secret, nibble
 swap, hex case) makes the server reject it.
 
 ## Server-side confirmation of the algorithm

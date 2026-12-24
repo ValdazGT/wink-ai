@@ -241,7 +241,6 @@ wink-ai/
 ├── dist/                     built ESM, CJS, types, settings
 ├── examples/                 runnable module examples
 ├── test/                     offline tests (node --test)
-├── tools/vesdk_sig.py        independent Python signer check
 └── docs/                     detailed notes
 ```
 

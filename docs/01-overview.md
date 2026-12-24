@@ -133,7 +133,6 @@ wink-ai/
 │   └── settings.json         copy of the default settings
 ├── scripts/build.mjs         builds dist/esm and dist/cjs, copies types/settings
 ├── test/                     offline tests for both builds and helpers
-├── tools/vesdk_sig.py        independent Python signer (cross-check)
 └── docs/                     this documentation
 ```
 
