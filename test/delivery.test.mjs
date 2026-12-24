@@ -11,6 +11,10 @@ test('feature registry resolves keys, aliases and gears', () => {
   assert.equal(resolveFeature('color-unify').type, '12');
   assert.equal(resolveFeature('cutout').media, 'video');
   assert.equal(resolveFeature('old-photo').type, '174');
+  assert.equal(resolveFeature('blur-photo').type, '125');
+  assert.equal(resolveFeature('high-blur-restore').media, 'photo');
+  assert.equal(resolveFeature('uhd-video').type, '54');
+  assert.equal(resolveFeature('uhd-video').params.classical, '1');
   assert.throws(() => resolveFeature('nope'), /unknown feature/);
   assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
   assert.equal(FEATURES['super-res'].type, '6');
@@ -36,7 +40,13 @@ test('buildDelivery covers the ai_repair, plain and feature paths', () => {
   const photoUhd = buildDelivery('ai_repair', 'https://host/p.jpg', { video: false, operations: [['quality', 4]] });
   assert.equal(photoUhd.type, '55');
   assert.equal(photoUhd.classical, '1');
-  assert.equal(photoUhd.quality_ai_params, '{"55":{}}');
+  assert.equal(photoUhd.quality_ai_params, undefined);
+
+  const videoUhd = buildDelivery('ai_repair', 'https://host/v.mp4', { video: true, operations: [['quality', 4]] });
+  assert.equal(videoUhd.type, '54');
+  assert.equal(videoUhd.classical, '1');
+  assert.equal(videoUhd.quality_ai_params, undefined);
+  assert.equal(videoUhd.ext_params, undefined);
 
   const feature = buildDelivery('plain', 'https://host/p.jpg', { feature: 'quality-hd' });
   assert.equal(feature.type, '2');
@@ -76,6 +86,9 @@ test('params parsing and option normalization accept both option shapes', () => 
   assert.equal(opts.out, 'out.jpg');
   assert.equal(opts.uploadProvider, 'oss');
   assert.deepEqual(opts.params, { width: '10' });
+  const bufOpts = normalizeOptions({ filename: 'x.png', mime: 'image/png' });
+  assert.equal(bufOpts.uploadFilename, 'x.png');
+  assert.equal(bufOpts.uploadMime, 'image/png');
 });
 
 test('settings validation rejects bad values', () => {

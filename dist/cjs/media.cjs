@@ -142,8 +142,15 @@ function parseMp4(buf) {
     frames: video.frames || 0
   };
 }
+function sourceBuffer(input) {
+  if (Buffer.isBuffer(input)) return input;
+  if (input instanceof Uint8Array) return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  if (input instanceof ArrayBuffer) return Buffer.from(input);
+  if (ArrayBuffer.isView(input)) return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  return import_node_fs.default.readFileSync(input);
+}
 function inspectMedia(file) {
-  const buf = import_node_fs.default.readFileSync(file);
+  const buf = sourceBuffer(file);
   const sized = jpegSize(buf) || pngSize(buf);
   if (sized) {
     return {

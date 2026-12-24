@@ -16,7 +16,18 @@ import { secretFor } from './secrets.js';
 import * as settingsLib from './settings.js';
 import * as progress from './progress.js';
 import * as features from './features.js';
-import { mediaFields } from './media.js';
+import { inspectMedia, mediaFields } from './media.js';
+
+function isBinary(value) {
+  return Buffer.isBuffer(value) || value instanceof Uint8Array
+    || value instanceof ArrayBuffer || ArrayBuffer.isView(value);
+}
+
+function bufferFilename(info, video) {
+  if (info && info.kind === 'photo') return info.mime === 'image/png' ? 'photo.png' : 'photo.jpg';
+  if (info && info.kind === 'video') return 'video.mp4';
+  return video === false ? 'photo.jpg' : 'video.mp4';
+}
 
 class WinkHD {
   /**
@@ -78,7 +89,14 @@ class WinkHD {
   }
   uploadBuffer(data, opts = {}) {
     const o = this._options(opts);
-    return uploadBuffer(data, Object.assign({}, opts, this._uploadOpts(opts.filename, o)));
+    const info = inspectMedia(data);
+    const filename = o.uploadFilename || opts.filename || bufferFilename(info, o.video);
+    const mime = o.uploadMime || opts.mime || (info && info.mime);
+    const uploadOpts = Object.assign({}, opts, this._uploadOpts(filename, o, info));
+    uploadOpts.filename = filename;
+    if (mime) uploadOpts.mime = mime;
+    else delete uploadOpts.mime;
+    return uploadBuffer(data, uploadOpts);
   }
   requestPolicy(opts = {}) {
     const o = this._options(opts);
@@ -116,19 +134,32 @@ class WinkHD {
     return this._maybeDownload(res, runOpts);
   }
 
+  /** Upload an in-memory buffer, then process it. */
+  async hdBuffer(data, opts = {}) {
+    const o = this._options(opts);
+    const up = await this.uploadBuffer(data, opts);
+    const runOpts = Object.assign({}, o, { params: this._mediaParams(data, o) });
+    const res = await processVideo(this.client, up.url, runOpts);
+    res.upload = up;
+    return this._maybeDownload(res, runOpts);
+  }
+
   /**
-   * One-call render. `input` is a local file path, an http(s) URL, or
-   * `{ path }` / `{ url }`. `options` uses the same shape as settings.json
-   * (scenario, feature, gear, params, operations, upload, output, poll_ms, ...)
-   * and may also use the flat camelCase option names.
+   * One-call render. `input` is a local file path, an http(s) URL, a Buffer /
+   * Uint8Array, or `{ path }` / `{ url }` / `{ buffer, filename?, mime? }`.
+   * `options` uses the same shape as settings.json (scenario, feature, gear,
+   * params, operations, upload, output, poll_ms, ...) and may also use the
+   * flat camelCase option names.
    *
    *   await hd.render('photo.jpg', { feature: 'color-enhance' });
    *   await hd.render('photo.jpg', { feature: 'super-res', gear: '4k' });
    *   await hd.render({ url }, { scenario: 'plain', type: '15' });
+   *   await hd.render(bytes, { feature: 'ai-uhd' });
    */
   async render(input, options = {}) {
     const o = this._options(options);
     let source = input;
+    if (isBinary(source)) return this.hdBuffer(source, options);
     if (source == null) {
       if (o.inputPath) source = { path: o.inputPath };
       else if (o.inputUrl) source = { url: o.inputUrl };
@@ -136,11 +167,19 @@ class WinkHD {
       source = /^https?:\/\//i.test(source) ? { url: source } : { path: source };
     }
     if (!source || typeof source !== 'object') {
-      throw new Error('render expects a file path, URL, or { path | url }');
+      throw new Error('render expects a file path, URL, Buffer, or { path | url | buffer }');
+    }
+    if (source.buffer || source.data) {
+      const data = source.buffer || source.data;
+      if (!isBinary(data)) throw new Error('render source buffer must be a Buffer or Uint8Array');
+      const extra = {};
+      if (source.filename) extra.uploadFilename = String(source.filename);
+      if (source.mime) extra.uploadMime = String(source.mime);
+      return this.hdBuffer(data, Object.assign({}, extra, options));
     }
     if (source.path) return this.hdFile(source.path, o);
     if (source.url) return this.hd(source.url, o);
-    throw new Error('render source needs path or url');
+    throw new Error('render source needs path, url, or buffer');
   }
 
   download(url, outPath) { return download(url, outPath); }
@@ -170,26 +209,33 @@ class WinkHD {
 
   // Media fields (width/height/size and timing) are read from the local file
   // when a plain/feature delivery runs; explicit params win over measured ones.
-  _mediaParams(file, o) {
+  _mediaParams(source, o) {
     const params = Object.assign({}, o.params || {});
-    if (o.scenario !== 'plain' && !o.feature) return params;
-    const mf = mediaFields(file, o.video ? 'video' : 'photo');
+    let info = null;
+    try { info = inspectMedia(source); } catch { info = null; }
+    const kind = info && info.kind ? info.kind : (o.video ? 'video' : 'photo');
+    const mf = mediaFields(source, kind);
     for (const [k, v] of Object.entries(mf)) if (params[k] == null) params[k] = v;
     return params;
   }
 
-  _uploadOpts(file, o) {
-    const want = defaultUploadType(file, o.video);
+  _uploadOpts(file, o, info) {
+    const name = o.uploadFilename || (file ? String(file).split('/').pop() : bufferFilename(info, o.video));
+    const mime = o.uploadMime || (info && info.mime) || undefined;
+    const want = (info && info.kind === 'photo') ? 'vesdk-wink-photo'
+      : (info && info.kind === 'video') ? 'vesdk-wink-video'
+      : defaultUploadType(name || file, o.video);
     const kind = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
     const type = (o.uploadType && kind(o.uploadType) === kind(want)) ? o.uploadType : want;
-    return Object.assign({
+    const opts = {
       type,
       provider: o.uploadProvider,
       appVersion: o.appVersion,
       useOss: o.uploadProvider === 'oss',
-      filename: o.uploadFilename || (file ? String(file).split('/').pop() : undefined),
-      mime: o.uploadMime,
-    });
+      filename: name,
+    };
+    if (mime) opts.mime = mime;
+    return opts;
   }
 
   async _maybeDownload(res, o) {

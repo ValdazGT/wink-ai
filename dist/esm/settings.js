@@ -232,12 +232,16 @@ const PASSTHROUGH = [
   "fields",
   "onProgress",
   "useOss",
-  "skipUpload"
+  "skipUpload",
+  "filename",
+  "mime"
 ];
 function normalizeOptions(options = {}) {
   const src = options || {};
   const out = toOpts(src);
   for (const k of PASSTHROUGH) if (src[k] !== void 0) out[k] = src[k];
+  if (src.filename != null) out.uploadFilename = String(src.filename);
+  if (src.mime != null) out.uploadMime = String(src.mime);
   if (src.params !== void 0) out.params = parseParams(src.params);
   return out;
 }

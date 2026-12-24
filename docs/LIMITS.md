@@ -49,14 +49,17 @@ was observed to reject a request because of duration - see below.
 |---|---|
 | 11.7 s, 720×720, HD level 1 (`type=22`, `quality_ai_params={"1":{}}`) | ✅ 1080×1080, 26.8 MB |
 | 65 s, 480×480, HD level 1 | ✅ 480×480, 38.8 MB (`alg_process_time` 3.1 s) |
-| 65 s, 480×480, **AI超清** (level 4, `key 54`) | ✅ 480×480, 38.8 MB - the nominal 2 s free cap of `exclusive_func_duration_limit` was **not enforced** |
+| 65 s, 480×480, AI repair `type=22` + key 54 | ✅ 480×480, 38.8 MB - completes but does not upscale (legacy path) |
 | upload 5.2 MB | ✅ |
 | upload 143 MiB (149 515 623 B) | ✅ upload accepted in ~9 s |
 | delivery of the 143 MiB file (60 s, 1080×1080) | ✅ result 1080×1080, 138 762 830 B (`alg_process_time` ~10.9 s) |
 
 So, for a guest calling the API directly:
 
-* **No duration rejection was observed**, even for AI超清 where the app would show a
+* The real mixture route for AI UHD video (`type=54`, `classical=1`) enforces the
+  2 s cap: a 3 s clip returns `当前只能导入不超过2s视频`; a 1.5 s clip with audio
+  upscaled 480×480 to 1440×1440 in ~10 s.
+* **No duration rejection was observed on the legacy AI-repair path**, even where the app would show a
   2 s cap to a free user. The cap is a client-side/entitlement thing.
 * **No file-size rejection was observed.** The upload policy advertises
   `fsizeLimit: 0` (no limit), and a 143 MiB file uploaded fine. There is a

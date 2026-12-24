@@ -85,8 +85,12 @@ Levels are shared by both media types except for the polling key:
 | 3 | portrait / 人像增强 | `13` (+ `open_degree`) | `24` |
 | 4 | AI ultra-HD / AI超清 | `54` (video) / `55` (photo) | `{}` |
 
-For photo level 4 the delivery uses the `AI_REPAIR_MIXTURE` route: `type=55` and
-`classical=1`, rather than `type=23`. Level 4 on `type=23` is a no-op.
+Level 4 (AI UHD) uses the `AI_REPAIR_MIXTURE` route for both media types:
+`type=55` with `classical=1` for photos and `type=54` with `classical=1` for video.
+Do not send `quality_ai_params` or `ext_params` on this route - for video they
+make the task park forever. Level 4 on `type=23` is a no-op. Video AI UHD works
+(480x480 -> 1440x1440) but the server rejects guest clips longer than 2 seconds
+with `当前只能导入不超过2s视频`.
 
 ## Verifying a request without sending it
 

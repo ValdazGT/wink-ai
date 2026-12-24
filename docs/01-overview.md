@@ -123,7 +123,7 @@ wink-ai/
 │   ├── hd.js                 delivery → poll → download
 │   ├── settings.js           settings.json loader/validator + option normalization
 │   ├── features.js           named standalone features (wire type, media, params)
-│   ├── media.js              local file facts for delivery fields
+│   ├── media.js              local file/Buffer facts for delivery fields
 │   ├── gid.js                device registration (mintGid), used on 1999 retry
 │   └── index.d.ts            type declaration source
 ├── dist/

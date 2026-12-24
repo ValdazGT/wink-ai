@@ -58,6 +58,13 @@ const photo = await render('photo.jpg', {
   feature: 'ai-uhd',
   output: { file: 'photo_uhd.jpg' },
 });
+
+// Buffer input works the same way (JPEG/PNG/MP4 detected from bytes)
+import fs from 'node:fs';
+const clean = await render(fs.readFileSync('blurry.jpg'), {
+  feature: 'high-blur-restore',
+  output: { file: 'clean.jpg' },
+});
 ```
 
 CommonJS:
@@ -69,8 +76,12 @@ render('https://host/clip.mp4', { level: 2, output: { download: false } })
   .then((res) => console.log(res.result.media_data));
 ```
 
-Input can be a local file path (uploaded through Wink storage first), an
-`http(s)` URL (used as `source_url`), or `{ path }` / `{ url }`.
+Input can be a local file path, an `http(s)` URL, a `Buffer` / `Uint8Array` /
+`ArrayBuffer`, or `{ path }`, `{ url }`, `{ buffer, filename?, mime? }`. Local
+files and buffers are uploaded through Wink storage first; media fields
+(`width`, `height`, `size`, and video timing) are read from the bytes. For
+buffers, filename and MIME are inferred from JPEG/PNG/MP4 signatures unless set
+with `filename`/`mime` or `upload: { filename, mime }`.
 
 ## Features
 
@@ -89,6 +100,7 @@ await render('clip.mp4', { feature: 'cutout' });
 |---|---|---|---|
 | `quality-hd` | 2 | photo | 2x HD |
 | `ai-uhd` | 55 | photo | AI UHD ~2x (`classical=1`) |
+| `ai-uhd-video` | 54 | video | AI UHD ~3x; server caps guest clips at 2 s |
 | `super-res` | 6 | photo | gears `1080p`, `2k`, `4k`, `8k` |
 | `portrait-enhance` | 10 | photo | portrait enhancement |
 | `color-enhance` | 11 | photo | color boost |
@@ -101,6 +113,7 @@ await render('clip.mp4', { feature: 'cutout' });
 | `head-wrap` | 91 | photo | head/shape fix |
 | `cinematic-photo` | 126 | photo | cinematic photo |
 | `de-gray` | 124 | photo | de-gray |
+| `high-blur-restore` | 125 | photo | restores very blurry photos (~2.8x) |
 | `old-photo-restore` | 174 | photo | old photo repair |
 | `night-enhance-video` | 13 | video | night boost for clips |
 | `super-res-video` | 4 | video | gear `1080p` |
@@ -136,8 +149,11 @@ The default scenario is `ai_repair`. `level` selects the quality tier:
 | 3 | portrait / 人像增强 | `13` | `24` |
 | 4 | AI ultra-HD / AI超清 | `54` | `55` |
 
-Photo level 4 uses `type=55` with `classical=1`. `video: false` selects photo
-upload policy and photo delivery type. Custom operations:
+Level 4 (AI UHD) uses the mixture route: `type=55` with `classical=1` for photos
+and `type=54` with `classical=1` for video, without `quality_ai_params` or
+`ext_params` on that route. Video AI UHD is capped at 2 seconds by the server for
+guests (longer clips answer `当前只能导入不超过2s视频`). `video: false` selects
+photo upload policy and photo delivery type. Custom operations:
 
 ```js
 await render('clip.mp4', {

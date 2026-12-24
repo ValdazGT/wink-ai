@@ -1,6 +1,6 @@
-// Reads the handful of facts about a local file that a delivery request needs
-// beyond the URL: pixel size, byte size, and for clips duration, fps and frame
-// count. Pure Node; no ffmpeg or external modules.
+// Reads the handful of facts about a local file or in-memory Buffer that a
+// delivery request needs beyond the URL: pixel size, byte size, and for clips
+// duration, fps and frame count. Pure Node; no ffmpeg or external modules.
 //
 // The render queue parks a video task when those fields are missing, so they
 // are not optional for the standalone video features (see docs/18).
@@ -116,8 +116,16 @@ function parseMp4(buf) {
   };
 }
 
+function sourceBuffer(input) {
+  if (Buffer.isBuffer(input)) return input;
+  if (input instanceof Uint8Array) return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  if (input instanceof ArrayBuffer) return Buffer.from(input);
+  if (ArrayBuffer.isView(input)) return Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  return fs.readFileSync(input);
+}
+
 function inspectMedia(file) {
-  const buf = fs.readFileSync(file);
+  const buf = sourceBuffer(file);
   const sized = jpegSize(buf) || pngSize(buf);
   if (sized) {
     return {

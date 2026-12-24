@@ -82,19 +82,27 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
     const operations = opts.operations || [['quality', opts.level || 1]];
     const { quality_ai_params, ext_params } = buildOperations(operations,
       { video, openDegree: opts.openDegree });
-    // Photo AI UHD (quality level 4) uses the AI_REPAIR_MIXTURE route: wire type
-    // 55 with classical=1, not type 23 with key 55 (which is a fast no-op).
-    const photoUhd = !video && operations.some(([kind, level]) => kind === 'quality' && Number(level) === 4);
-    const fields = {
-      type: opts.type || (photoUhd ? '55' : (video ? '22' : '23')),
+    // Quality level 4 (AI UHD) uses the AI_REPAIR_MIXTURE route: wire type 54
+    // for video / 55 for photos with classical=1. Do not send quality_ai_params
+    // or ext_params on this route: for video they make the task park forever.
+    const uhd = operations.some(([kind, level]) => kind === 'quality' && Number(level) === 4);
+    if (uhd) {
+      return {
+        type: opts.type || (video ? '54' : '55'),
+        source_url: sourceUrl,
+        media_info: opts.mediaInfo || '{}',
+        j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
+        classical: '1',
+      };
+    }
+    return {
+      type: opts.type || (video ? '22' : '23'),
       source_url: sourceUrl,
       media_info: opts.mediaInfo || '{}',
       quality_ai_params,
       ext_params,
       j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
-    if (photoUhd) fields.classical = '1';
-    return fields;
   }
   if (scenario === 'pro') {
     const { ext_params } = buildOperations([['quality', opts.level || 1]], { video: true, aiRepair: false });

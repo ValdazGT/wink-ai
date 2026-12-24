@@ -1,6 +1,6 @@
 {
   "name": "wink-ai",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Node.js client for vesdk.meitu.com (Wink HD / AI repair and standalone cloud features) - request signer, upload flow and cloud delivery, no account required",
   "type": "module",
   "main": "./dist/cjs/index.cjs",

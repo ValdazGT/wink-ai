@@ -196,13 +196,15 @@ const PASSTHROUGH = [
   'uploadType', 'uploadProvider', 'appVersion', 'uploadFilename', 'uploadMime',
   'pollMs', 'timeoutMs', 'retries', 'rotateGid', 'inputPath', 'inputUrl',
   'download', 'out', 'predictElapsed', 'feature', 'gear', 'fields',
-  'onProgress', 'useOss', 'skipUpload',
+  'onProgress', 'useOss', 'skipUpload', 'filename', 'mime',
 ];
 
 function normalizeOptions(options = {}) {
   const src = options || {};
   const out = toOpts(src);
   for (const k of PASSTHROUGH) if (src[k] !== undefined) out[k] = src[k];
+  if (src.filename != null) out.uploadFilename = String(src.filename);
+  if (src.mime != null) out.uploadMime = String(src.mime);
   if (src.params !== undefined) out.params = parseParams(src.params);
   return out;
 }

@@ -80,6 +80,8 @@ export interface WinkOptions extends RenderSettings {
   appVersion?: string;
   uploadFilename?: string;
   uploadMime?: string;
+  filename?: string;
+  mime?: string;
 
   pollMs?: number;
   timeoutMs?: number;
@@ -113,6 +115,20 @@ export interface UploadResult {
   policy: any;
   response: any;
 }
+
+export type RenderInput =
+  | string
+  | Buffer
+  | Uint8Array
+  | ArrayBuffer
+  | {
+      path?: string;
+      url?: string;
+      buffer?: Buffer | Uint8Array | ArrayBuffer;
+      data?: Buffer | Uint8Array | ArrayBuffer;
+      filename?: string;
+      mime?: string;
+    };
 
 export interface ProcessResult {
   msgId: string;
@@ -158,8 +174,10 @@ export class WinkHD {
   hd(sourceUrl: string, opts?: WinkOptions): Promise<ProcessResult>;
   /** upload a local file then process it (+ optional download) */
   hdFile(path: string, opts?: WinkOptions): Promise<ProcessResult>;
-  /** one-call render with settings.json-shaped options */
-  render(input: string | { path?: string; url?: string }, options?: WinkOptions): Promise<ProcessResult>;
+  /** upload an in-memory buffer then process it (+ optional download) */
+  hdBuffer(data: Buffer | Uint8Array | ArrayBuffer, opts?: WinkOptions): Promise<ProcessResult>;
+  /** one-call render from path, URL or Buffer with settings.json-shaped options */
+  render(input: RenderInput, options?: WinkOptions): Promise<ProcessResult>;
   download(url: string, outPath: string): Promise<number>;
   progress(msgId: string, opts?: WinkOptions): Promise<ProcessResult>;
   static snapshot(response: any, predictElapsed?: number): ProgressSnapshot;
@@ -185,7 +203,7 @@ export function deliverWithRetry(client: any, fields: Record<string, string>, op
 export function sleep(ms: number): Promise<void>;
 
 export function create(opts?: WinkOptions): WinkHD;
-export function render(input: string | { path?: string; url?: string }, options?: WinkOptions): Promise<ProcessResult>;
+export function render(input: RenderInput, options?: WinkOptions): Promise<ProcessResult>;
 
 export const FEATURES: Record<string, Feature>;
 export const ALIASES: Record<string, string>;
@@ -205,8 +223,8 @@ export interface MediaInfo {
   frames?: number;
   orientation_tag?: number;
 }
-export function inspectMedia(file: string): MediaInfo;
-export function mediaFields(file: string, kind?: 'photo' | 'video'): Record<string, string>;
+export function inspectMedia(file: string | Buffer | Uint8Array | ArrayBuffer): MediaInfo;
+export function mediaFields(file: string | Buffer | Uint8Array | ArrayBuffer, kind?: 'photo' | 'video'): Record<string, string>;
 
 export function sign(path: string, values: string[], clientId: string, tsMs?: number): VESDKResult;
 export function signedParams(urlPath: string, params: Array<[string, string]>, clientId: string,

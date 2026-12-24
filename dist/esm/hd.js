@@ -39,7 +39,9 @@ async function deliverWithRetry(client, fields, opts = {}) {
     const code = dj.meta && dj.meta.code;
     if (d.status === 200 && code === 0) return dj;
     last = dj.meta || dj;
-    if (code === 1999) {
+    const errText = String(last && last.error || "");
+    const durationLimit = code === 1999 && /不超过\d+s|只能导入不超过/.test(errText);
+    if (code === 1999 && !durationLimit) {
       if (!renewed && opts.renewGid !== false) {
         renewed = true;
         const minted = await mintGid();

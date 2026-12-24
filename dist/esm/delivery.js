@@ -79,17 +79,24 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
       operations,
       { video, openDegree: opts.openDegree }
     );
-    const photoUhd = !video && operations.some(([kind, level]) => kind === "quality" && Number(level) === 4);
-    const fields = {
-      type: opts.type || (photoUhd ? "55" : video ? "22" : "23"),
+    const uhd = operations.some(([kind, level]) => kind === "quality" && Number(level) === 4);
+    if (uhd) {
+      return {
+        type: opts.type || (video ? "54" : "55"),
+        source_url: sourceUrl,
+        media_info: opts.mediaInfo || "{}",
+        j420_trans: opts.j420Trans == null ? "0" : String(opts.j420Trans),
+        classical: "1"
+      };
+    }
+    return {
+      type: opts.type || (video ? "22" : "23"),
       source_url: sourceUrl,
       media_info: opts.mediaInfo || "{}",
       quality_ai_params,
       ext_params,
       j420_trans: opts.j420Trans == null ? "0" : String(opts.j420Trans)
     };
-    if (photoUhd) fields.classical = "1";
-    return fields;
   }
   if (scenario === "pro") {
     const { ext_params } = buildOperations([["quality", opts.level || 1]], { video: true, aiRepair: false });

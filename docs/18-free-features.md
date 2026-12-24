@@ -55,7 +55,8 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | AI repair (HD) | - (`ai_repair`) | 22 / 23 | video / photo | `quality_ai_params` | see [17](17-hd-video-pipeline.md) |
 | 画质修复 高清 | `quality-hd` | **2** | photo | - | JPEG, 2× (1024×1536 → 2048×3072) |
 | 分辨率修复 / AI 超清 | `super-res` | **6** | photo | `sr_mode` 1-4 | JPEG 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
-| AI UHD / AI超清 | `ai-uhd` | **55** | photo | `classical=1` | JPEG ~2x (1024×1536 → 2090×3135); app menu: Quality Enhancer → AI UHD |
+| AI UHD / AI超清 (photo) | `ai-uhd` | **55** | photo | `classical=1` | JPEG ~2x (1024×1536 → 2090×3135) |
+| AI UHD / AI超清 (video) | `ai-uhd-video` | **54** | video | `classical=1`, video fields | MP4 480×480 → 1440×1440 (~3x); guest clips capped at 2 s |
 | 分辨率修复 1080P | `super-res-video` | **4** | video | `sr_mode`, video media fields | MP4 |
 | 人像增强 | `portrait-enhance` | **10** | photo | - | JPEG 1024×1536 |
 | 色彩增强 | `color-enhance` | **11** | photo | - | one-frame MP4 (H.264, 25 fps) |
@@ -70,6 +71,7 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 精致五官 / 头包脸 | `head-wrap` | **91** | photo | - | JPEG 2160×3240 |
 | 影视级-图片 | `cinematic-photo` | **126** | photo | - | JPEG 1024×1536 |
 | 调色 / 去灰 | `de-gray` | **124** | photo | - | JPEG 2090×3135 |
+| 高糊修复(图片) / foto blur | `high-blur-restore` | **125** | photo | - | JPEG 720×720 → 2048×2048 (~2.8x) |
 | 老照片修复 | `old-photo-restore` | **174** | photo | - | JPEG (same size as source) |
 | 视频补帧 | `frame-interpolation` | **3** | video | video media fields | MP4 |
 | 色彩增强 (video) | `color-enhance-video` | **9** | video | video media fields | MP4 |
@@ -79,6 +81,17 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 `sr_mode` is `cloudTask.i` and is also written to `cloudLevel`; it selects the
 super-resolution gear, so a photo can be taken straight to 4K-8K from the API even
 though the app asks for a VIP subscription before it will request 2K or 4K.
+
+High blur repair (高糊修复(图片) / catalog id 63021) uses the new Quality Enhancer
+route: wire type **125** from `QualityRepairLevel` level 9 (`j(false) = 63021`).
+The legacy catalog `function_type` 66 answers `视频文件id不能为空`; type 125 works
+for photos and upscales 720×720 to 2048×2048.
+
+AI UHD video (Quality Enhancer level 4) is the same mixture route as the photo
+one: `type=54`, `classical=1`, video media fields, and no `quality_ai_params` or
+`ext_params`. The old `type=22` + key 54 request completes but keeps the input
+resolution; the 54 route upscales 480×480 to 1440×1440. The server caps guest
+clips at 2 seconds (`当前只能导入不超过2s视频`).
 
 Results arrive as a URL in `media_info_list[0].media_data`. Most photo features
 return a JPEG, but a few (`color-enhance` 11, `face-hd` 90) return a short/one-frame
@@ -138,7 +151,6 @@ same call.
 | 全能修复 / 基础 | 16 | `请上传基准图` | expects a reference/baseline image |
 | 全能修复 / PRO | 65, 67 | parked or aborted | needs PRO params/baseline |
 | 视频抠像 (other gear) | 62 | `base_model_name不能为空`, then `story_info不能为空` | neither string exists in any dex of this build, so the app never sends them |
-| 高糊修复 | 66 | `视频文件id不能为空` | wants a video file id |
 | 动漫修复 | 60 | `invalid formula_type` | needs cartoon formula data |
 | 图表文字修复 | 37 | `音频解码错误: list index out of range` | wrong route for a photo |
 | 商品图修复 | 38 | `风格参数缺失` | needs a style param |

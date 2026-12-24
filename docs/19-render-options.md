@@ -21,7 +21,9 @@ const res = await render('photo.jpg', {
 
 * a local path (`'photo.jpg'`) - uploaded through Wink's own storage first;
 * an `http(s)` URL - used directly as `source_url`;
-* `{ path }` / `{ url }` - explicit.
+* a `Buffer` / `Uint8Array` / `ArrayBuffer` - uploaded directly, with JPEG/PNG/MP4
+  type detected from the bytes and media fields parsed from the buffer;
+* `{ path }`, `{ url }`, or `{ buffer, filename?, mime? }` - explicit.
 
 Everything in `options` uses the `settings.json` names, including the nested
 groups; the flat camelCase names (`pollMs`, `openDegree`, `uploadType`, …) are
@@ -101,6 +103,14 @@ await render('photo.jpg', {
 await render('clip.mp4', {
   feature: 'frame-interpolation',
   output: { download: true, file: 'clip-60fps.mp4' },
+});
+await render(fs.readFileSync('blurry.jpg'), {
+  feature: 'high-blur-restore',
+  output: { file: 'clean.jpg' },
+});
+await render('clip.mp4', {
+  feature: 'ai-uhd-video',
+  output: { file: 'clip-uhd.mp4' },
 });
 ```
 

@@ -91,6 +91,15 @@ test('inspectMedia reads MP4 dimensions, duration, fps and frame count', () => {
   }
 });
 
+test('inspectMedia and mediaFields accept Buffer/Uint8Array input', () => {
+  assert.deepEqual(inspectMedia(png1x1), { kind: 'photo', mime: 'image/png', width: 1, height: 1, size: png1x1.length });
+  assert.equal(inspectMedia(new Uint8Array(jpeg1x1)).kind, 'photo');
+  assert.deepEqual(mediaFields(png1x1), { width: '1', height: '1', size: String(png1x1.length) });
+  const clip = mp4Fixture();
+  assert.equal(inspectMedia(clip).kind, 'video');
+  assert.equal(mediaFields(clip).duration, '5000');
+});
+
 test('mediaFields adds the video timing set only for clips', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wink-media-'));
   try {

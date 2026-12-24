@@ -113,6 +113,14 @@ const FEATURES = {
     title: "Cinematic restore (photo)",
     module: "\u753B\u8D28\u4FEE\u590D / \u5F71\u89C6\u7EA7-\u56FE\u7247"
   },
+  "high-blur-restore": {
+    type: "125",
+    media: "photo",
+    title: "High blur repair (photo)",
+    module: "\u753B\u8D28\u4FEE\u590D / \u9AD8\u7CCA\u4FEE\u590D(\u56FE\u7247)",
+    note: "restores very blurry photos; ~2.8x output (720 -> 2048)",
+    aliases: ["blur-photo", "photo-blur", "high-blur", "foto-blur"]
+  },
   "de-gray": {
     type: "124",
     media: "photo",
@@ -128,6 +136,15 @@ const FEATURES = {
     params: { classical: "1" },
     note: "2x upscale; the app calls this Quality Enhancer - AI UHD",
     aliases: ["uhd-ai", "uhd-photo"]
+  },
+  "ai-uhd-video": {
+    type: "54",
+    media: "video",
+    title: "AI UHD (video)",
+    module: "\u753B\u8D28\u4FEE\u590D / AI\u8D85\u6E05-\u89C6\u9891",
+    params: { classical: "1" },
+    note: "~3x upscale; guest imports are capped at 2 s by the server",
+    aliases: ["uhd-video", "video-uhd"]
   },
   "old-photo-restore": {
     type: "174",
