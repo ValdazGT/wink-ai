@@ -27,7 +27,7 @@ saved: out.mp4 (26792100 bytes)
 Node.js 18+ (uses global `fetch`). No runtime dependencies.
 
 ```bash
-git clone https://github.com/ValdazGT/wink-hd.git
+git clone https://github.com/ValdazGT/wink-ai.git
 cd wink-hd
 npm install          # installs esbuild, used only for building
 npm run build        # src/ -> dist/esm, dist/cjs, dist/types
