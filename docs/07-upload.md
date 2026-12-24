@@ -84,7 +84,7 @@ Note the MIME allowlist: `vesdk-wink-video` accepts `video/*;application/octet-s
 while `vesdk-wink-photo` accepts `image/webp;image/jpeg;image/png;image/gif;image/bmp;…`.
 Uploading a JPEG through the video policy fails with
 `{"status":403,"error":"MIME type not allowed: image/jpeg"}`, which is why
-`wink-ai` picks the policy from the file extension (or `--photo`).
+`wink-ai` picks the policy from the file extension, or pass `video: false` to force the photo policy.
 
 ### Callback
 
@@ -104,7 +104,7 @@ carries the final `url` (a private-bucket URL with a signed query
 
 Policy selection helpers:
 
-* `defaultUploadType(file, video)` - `--photo` forces the photo policy; otherwise
+* `defaultUploadType(file, video)` - `video: false` forces the photo policy; otherwise
   the file extension decides; defaults to the video policy.
 * `defaultSuffix(file, type)` - extension, falling back to `mp4` / `jpg`.
 * `guessMime(file)` - content type for the multipart part.

@@ -7,7 +7,7 @@
 //   node examples/feature-video.mjs clip.mp4 super-res-video out-1080p.mp4
 //   node examples/feature-video.mjs clip.mp4 cutout out-cutout.mp4
 //
-// See `node cli.js features` for the full list. Video deliveries need width,
+// See featureList() from wink-ai for the full list. Video deliveries need width,
 // height, size, duration, fps, frames and orientation_tag; the client reads them
 // from the local clip with src/media.js and adds them to the form fields.
 

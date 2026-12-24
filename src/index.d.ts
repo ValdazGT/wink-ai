@@ -54,7 +54,7 @@ export interface RenderSettings {
   output?: { download?: boolean; file?: string };
 }
 
-/** any option accepted by the CLI/settings, plus VesdkClient options. */
+/** any option accepted by loadSettings()/render(), plus VesdkClient options. */
 export interface WinkOptions extends RenderSettings {
   base?: string;
   clientId?: string;

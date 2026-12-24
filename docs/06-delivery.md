@@ -197,7 +197,7 @@ Live confirmation:
 | feature | scenario | `type` | `quality_ai_params` |
 |---|---|---|---|
 | AI repair (video) | `ai_repair` | 22 | yes |
-| AI repair (photo) | `ai_repair` + `--photo` | 23 | yes |
+| AI repair (photo) | `ai_repair` + `video: false` | 23 (55 for AI UHD) | yes |
 | AI repair Pro | `pro` | 124 (or 212) | no, use `ext_params` |
 | classic 画质修复 | `quality_hd` | 1 | no, use top-level `open_degree` |
 

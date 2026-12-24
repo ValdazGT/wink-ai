@@ -48,4 +48,3 @@ fs.mkdirSync(path.join(dist, 'types'), { recursive: true });
 fs.copyFileSync(path.join(srcDir, 'index.d.ts'), path.join(dist, 'types', 'index.d.ts'));
 fs.copyFileSync(path.join(root, 'settings.json'), path.join(dist, 'settings.json'));
 fs.writeFileSync(path.join(dist, 'esm', 'package.json'), JSON.stringify({ type: 'module' }, null, 2) + '\n');
-for (const f of ['esm/cli.js', 'cjs/cli.cjs']) fs.chmodSync(path.join(dist, f), 0o755);

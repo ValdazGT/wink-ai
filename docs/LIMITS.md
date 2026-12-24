@@ -2,7 +2,7 @@
 
 What the app enforces vs. what the live server actually enforces, and what was
 tested here. All live values were read from `GET /common/online_switch`
-(`node cli.js online_switch`) on the same day as the tests below.
+(`new VesdkClient().onlineSwitch()`) on the same day as the tests below.
 
 ## Where limits come from
 
@@ -77,7 +77,7 @@ So, for a guest calling the API directly:
 ## Notes
 
 * All numbers above are live, not from the binary. They can change at any time;
-  re-read them with `node cli.js online_switch`.
+  re-read them with `new VesdkClient().onlineSwitch()`.
 * The app's own defaults (used when a switch is absent) are
   `DEFAULT_FREE_MAX_DURATION = 60000`, `DEFAULT_VIP_MAX_DURATION = 300000`,
   `AMBIENT_LIGHT_* = 5000`.

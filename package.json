@@ -15,9 +15,6 @@
     "./settings.json": "./dist/settings.json",
     "./package.json": "./package.json"
   },
-  "bin": {
-    "wink-ai": "./dist/esm/cli.js"
-  },
   "files": [
     "dist",
     "README.md",
@@ -27,8 +24,7 @@
     "build": "node scripts/build.mjs",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
-    "start": "node cli.js",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build"
   },
   "keywords": [
     "ai-repair",
@@ -44,7 +40,14 @@
   ],
   "author": "Nixel",
   "license": "MIT",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ValdazGT/wink-ai.git"
+  },
+  "homepage": "https://github.com/ValdazGT/wink-ai#readme",
+  "bugs": {
+    "url": "https://github.com/ValdazGT/wink-ai/issues"
+  },
   "engines": {
     "node": ">=18"
   },

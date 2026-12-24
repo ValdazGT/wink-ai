@@ -24,7 +24,7 @@ when called without arguments.
 ## What the output lines mean
 
 `msg_id` is the task id accepted by `/meitu_ai/query`; keep it to resume watching
-with `progress.mjs` or `cli.js progress`. `result url` is the task's output media
+with `progress.mjs` or `hd.progress(msgId)`. `result url` is the task's output media
 URL. `saved` and `bytes` appear when `output.file` is set. `fields` in
 `render-options.mjs` is the exact form body that would be posted to
 `/meitu_ai/delivery`.

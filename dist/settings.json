@@ -1,12 +1,10 @@
 {
-  // Render settings for wink-ai. JSONC: comments are stripped before parsing.
-  // Command line flags override anything set here.
-  //
-  //   node cli.js settings - show the resolved values
-  //   node cli.js hd-file video.mp4 --dry-run - show the request body
+  // Default render settings for wink-ai. JSONC: comments are stripped before
+  // parsing. The same shape can be passed straight to render(input, options).
+  // Load from code with loadSettings().
   //
 
-  // Named standalone feature from `node cli.js features`. When set it selects
+  // Named standalone feature from featureList(). When set it selects
   // the plain delivery scenario and fills type/video/params from the feature;
   // leave empty to use scenario/operations below.
   "feature": "",
@@ -45,7 +43,7 @@
   //   color, frames, shake: single fixed level
   //
   // The app's default is HD only, which is what this list reproduces.
-  // CLI equivalent: --ops "quality:2,denoise:1"
+  // Example operations value: [{ "kind": "quality", "level": 2 }, { "kind": "denoise", "level": 1 }]
   "operations": [
     { "kind": "quality", "level": 1 }
   ],
@@ -111,8 +109,8 @@
   // Delivery retries on throttle (error 1999).
   "retries": 6,
 
-  // Defaults for when no positional argument is given:
-  //   hd-file -> input.path; hd -> input.url
+  // Default input used by render() when no string or { path/url } argument is
+  // passed: input.path is read as a local file, input.url as a remote source.
   "input": {
     "path": "",
     "url": ""

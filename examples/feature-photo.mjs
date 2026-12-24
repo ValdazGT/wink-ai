@@ -7,9 +7,8 @@
 //   node examples/feature-photo.mjs photo.jpg super-res 4k photo-4k.jpg
 //   node examples/feature-photo.mjs photo.jpg old-photo-restore out.jpg
 //
-// See `node cli.js features` for the full list. Media facts (width/height/size)
-// are read from the local file; the module call uses the same settings-shaped
-// options object as the CLI.
+// See featureList() from wink-ai for the full list. Media facts (width/height/size)
+// are read from the local file; render() takes a settings-shaped options object.
 
 import fs from 'node:fs';
 import { render, resolveFeature } from 'wink-ai';

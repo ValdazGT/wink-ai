@@ -55,29 +55,10 @@ Treat `percent` as best-effort, not as a guaranteed progress bar.
 
 ## Using it
 
-### CLI
-
-```bash
-# watch a task you already have an id for
-node cli.js progress <msg_id> --poll-ms 3000
-
-# one-off snapshot, no polling loop
-node cli.js progress <msg_id> --dry-run
-```
-
-`progress` prints one line per poll:
-
-```
-poll 3  running  40%  eta 30s  left 18s  alg 8s  stages hd+sr
-poll 4  done  100%  eta 3s  alg 0s  stages hd_plus
-result: https://oss-vesdk-wink-bj.meituyun.com.cn/aigc_result/….mp4
-profile: {"media_data_width":1920,"media_data_height":1080,"media_data_size":23832093}
-```
-
 ### Module
 
 ```js
-import { watch, progressSnapshot } from 'wink-ai';
+import { watch, progressSnapshot, formatLine } from 'wink-ai';
 
 const snap = progressSnapshot(queryResponse, predictElapsed);
 // { state: 'running', percent: 40, remainingMs: 18000, stages: ['hd','sr'], ... }
@@ -85,8 +66,15 @@ const snap = progressSnapshot(queryResponse, predictElapsed);
 const res = await watch(client, msgId, {
   pollMs: 3000,
   predictElapsed, // from the delivery response
-  onProgress: (snap, raw, n) => console.log(n, snap.state, snap.percent, snap.stages),
+  onProgress: (snap, raw, n) => console.log(formatLine(snap, n)),
 });
+```
+
+`formatLine` produces one line per poll:
+
+```
+poll 3 running 40% eta 30s left 18s alg 8s stages hd+sr
+poll 4 done 100% eta 3s alg 0s stages hd_plus
 ```
 
 `WinkHD` exposes the same as `hd.progress(msgId, opts)`.

@@ -112,11 +112,9 @@ Detailed numbers are in [10 - Limits](LIMITS.md) and [11 - Experiments](11-exper
 
 ```
 wink-ai/
-├── cli.js                    repo wrapper for the built CLI
 ├── settings.json             documented render settings (JSONC)
 ├── src/
 │   ├── index.js              public module entry point
-│   ├── cli.js                CLI implementation
 │   ├── sig.js                signer
 │   ├── secrets.js            108 clientId → secret
 │   ├── api.js                VesdkClient (HTTP)
@@ -129,8 +127,8 @@ wink-ai/
 │   ├── gid.js                device registration (mintGid), used on 1999 retry
 │   └── index.d.ts            type declaration source
 ├── dist/
-│   ├── esm/                  ESM build (index.js, cli.js, package.json)
-│   ├── cjs/                  CommonJS build (index.cjs, cli.cjs)
+│   ├── esm/                  ESM build (index.js, modules, package.json)
+│   ├── cjs/                  CommonJS build (index.cjs, modules)
 │   ├── types/index.d.ts      copied from src/index.d.ts
 │   └── settings.json         copy of the default settings
 ├── scripts/build.mjs         builds dist/esm and dist/cjs, copies types/settings

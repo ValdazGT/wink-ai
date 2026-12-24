@@ -80,13 +80,10 @@ account token.
 
 `npm test` builds both output formats first (`pretest`) and runs the offline
 suite. It covers the ESM and CommonJS entry points, the signer vector, settings
-loading, the feature registry, delivery body builders, media parsing and the CLI
-commands (including the built ESM and CJS CLI entries).
+loading, the feature registry, delivery body builders and media parsing.
 
 ```bash
-npm run build
 npm test
-node cli.js quality_init # live smoke test
 node examples/lowlevel.mjs
 ```
 

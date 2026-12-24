@@ -4,7 +4,7 @@ Besides HD (`ai_repair`), the vesdk render queue exposes the individual editing
 features the app offers. Each is one `POST /meitu_ai/delivery` with a different
 wire `type`, and most of them work **without an account**, exactly like HD.
 
-The named registry used by the CLI and the module is `src/features.js`. Every
+The named registry used by the module is `src/features.js`. Every
 entry there was run end-to-end from this client; the rest of the catalog and the
 open questions are listed below.
 
@@ -29,8 +29,11 @@ spaces either parks the task or quietly runs something else.
 
 ### Getting the catalog
 
-```sh
-node cli.js func_list # 25 KB, 193 entries, no account needed
+```js
+import { VesdkClient } from 'wink-ai';
+
+const client = new VesdkClient();
+const list = await client.funcList(); // 25 KB, 193 entries, no account needed
 ```
 
 ```json
@@ -103,9 +106,9 @@ by adding these five fields to a request that already had `width`/`height`/`size
 Photos use the shorter `CloudTask.V()` set: `width`, `height`, `size` (plus
 `max_width`/`max_height`), and the photo features above do not even need that.
 
-`hd-file` and `render` read these fields from the local file automatically
-(`src/media.js`: JPEG/PNG header for stills, MP4 `moov` boxes for clips). A source
-URL alone has no local file, so pass the fields through `params` when using `hd`.
+`render` reads these fields from the local file automatically (`src/media.js`:
+JPEG/PNG header for stills, MP4 `moov` boxes for clips). A source URL alone has no
+local file, so pass the fields through `params` when rendering a URL.
 
 ## Cut out is a video feature
 
@@ -159,8 +162,8 @@ downloadable **material bundle**:
    `zip_url`, `extra_info.ai_type`, `width`/`height`
 3. download `zip_url`; it contains a `param.json` whose `parameter` object is the
    extra form-field map, plus a `configuration.plist` describing the effect
-4. send those keys as delivery fields (`--params k:v,…`) together with
-   `material_id` from the bundle
+4. send those keys as delivery fields (`params: { out_num: 5, out_type: 'out' }`)
+   together with `material_id` from the bundle
 
 `j0i.L1()` does exactly this for 3D photo: `cloudTask.H.putAll(paramJson.getParameter())`.
 The 3D-photo "扩展(5张推远)" bundle, for instance, carries
@@ -197,10 +200,10 @@ straight away.
 
 ## Notes
 
-* `--scenario plain --type <n>` is the low-level CLI path; `--feature <key>` /
-  `--gear <name>` are the named equivalent (`node cli.js features` lists them),
-  and `--params k:v,…` adds extra form fields such as `sr_mode:3` or
-  `material_id:628059594`.
+* `{ scenario: 'plain', type: <n> }` is the low-level path; `{ feature: <key> }`
+  / `{ gear: <name> }` are the named equivalent (`featureList()` lists them),
+  and `params` adds extra form fields such as `{ sr_mode: 3 }` or
+  `{ material_id: 628059594 }`.
 * `media_progress_tips` and the numeric ETA behave as in
   [16 - Watching render progress](16-progress.md): photos get a real
   `predict_elapsed`/`remaining_elapsed`, video paths report zeros.
