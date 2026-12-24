@@ -1,4 +1,4 @@
-# wink-hd
+# wink-ai
 
 Node.js client for **`vesdk.meitu.com`** - the cloud backend behind Wink's
 **HD video / 画质修复 (AI repair)** and its standalone editing features (super
