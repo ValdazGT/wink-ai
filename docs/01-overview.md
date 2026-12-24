@@ -2,7 +2,7 @@
 
 ## What this project is
 
-`wink-hd` is a Node.js client for **`vesdk.meitu.com`**, the cloud backend that
+`wink-ai` is a Node.js client for **`vesdk.meitu.com`**, the cloud backend that
 powers Wink's *画质修复* / **HD video** (AI repair) features. It was reconstructed
 from the released Android application `com.meitu.wink` version 3.22.5 by static
 analysis of the shipped binaries plus controlled requests to the live services.
@@ -64,7 +64,7 @@ Every request must carry a signature produced by a native library
         └───────────────────────────────────────────────────────┘
 ```
 
-`wink-hd` implements the right-hand side of that diagram in Node.js:
+`wink-ai` implements the right-hand side of that diagram in Node.js:
 
 ```
 src/sig.js       Signer        = libnativeff.so reimplementation
@@ -111,7 +111,7 @@ Detailed numbers are in [10 - Limits](LIMITS.md) and [11 - Experiments](11-exper
 ## Repository layout
 
 ```
-wink-hd/
+wink-ai/
 ├── cli.js                    repo wrapper for the built CLI
 ├── settings.json             documented render settings (JSONC)
 ├── src/

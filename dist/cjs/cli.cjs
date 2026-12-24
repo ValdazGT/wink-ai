@@ -37,7 +37,7 @@ var settingsLib = __toESM(require("./settings.cjs"), 1);
 const { loadSettings, toOpts, validate } = settingsLib;
 const kindOf = (t) => /photo/i.test(String(t)) ? "photo" : "video";
 function usage() {
-  console.log(`wink-hd - vesdk.meitu.com client (HD / AI repair / standalone features)
+  console.log(`wink-ai - vesdk.meitu.com client (HD / AI repair / standalone features)
 
 usage:
   node cli.js hd-file [path] - upload the file, then run HD
@@ -141,7 +141,7 @@ function buildOpts(cli) {
   const opts = (0, import_features.applyFeature)(Object.assign({}, toOpts(settings), cli));
   return { opts, settingsPath: loaded.path, settings };
 }
-const GID_CACHE = import_node_path.default.join(import_node_os.default.homedir(), ".wink-hd", "gid");
+const GID_CACHE = import_node_path.default.join(import_node_os.default.homedir(), ".wink-ai", "gid");
 function cachedGid() {
   try {
     return import_node_fs.default.readFileSync(GID_CACHE, "utf8").trim() || null;

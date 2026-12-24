@@ -7,7 +7,7 @@ carries (or a single `feature` key) without touching a file.
 ## One-call render
 
 ```js
-import { render } from 'wink-hd';
+import { render } from 'wink-ai';
 
 const res = await render('photo.jpg', {
   feature: 'super-res',
@@ -80,7 +80,7 @@ Precedence: explicit options > constructor options > `settings` object/file.
 ## Constructor with an inline settings object
 
 ```js
-import { WinkHD } from 'wink-hd';
+import { WinkHD } from 'wink-ai';
 
 const hd = new WinkHD({ settings: { gid: '17705903829546849', output: { download: false } } });
 ```

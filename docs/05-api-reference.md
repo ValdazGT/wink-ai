@@ -1,6 +1,6 @@
 # 05 - API reference
 
-Hosts, endpoints and parameters used by `wink-hd`, with the Retrofit declaration
+Hosts, endpoints and parameters used by `wink-ai`, with the Retrofit declaration
 each one comes from.
 
 ## Hosts
@@ -27,7 +27,7 @@ Added by the `jwa` OkHttp interceptor (`HeaderInterceptor.kt`) to the query stri
 
 | key | value / source |
 |---|---|
-| `client_id` | `f7m.n` or `b73.J3()` = `f4d.a.a()` - the account client id. `wink-hd` sends the H5/MTCP id `1189857476`, which the server accepts |
+| `client_id` | `f7m.n` or `b73.J3()` = `f4d.a.a()` - the account client id. `wink-ai` sends the H5/MTCP id `1189857476`, which the server accepts |
 | `version` | app versionName (`3.22.5`) |
 | `vesdk_version` | `7.11.4` (`tyk.j()`) |
 | `client_language` | language code |
@@ -124,7 +124,7 @@ The free-quota consume path: `/subscribe/func_limit`,
 `/subscribe/func_limit_batch_consume`, `/subscribe/policy_func_limit_consume`,
 `/subscribe/meidou_func_limit_consume`, with matching `*_query` and `*_rollback`
 variants and `/subscribe/func_valid_info`. These are the endpoints the app uses to
-spend free uses; `wink-hd` does not call them (the delivery path worked without).
+spend free uses; `wink-ai` does not call them (the delivery path worked without).
 
 ### `POST /subscribe/share_callback`
 

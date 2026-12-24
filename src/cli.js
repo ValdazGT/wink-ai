@@ -18,7 +18,7 @@ const { loadSettings, toOpts, validate } = settingsLib;
 const kindOf = (t) => (/photo/i.test(String(t)) ? 'photo' : 'video');
 
 function usage() {
-  console.log(`wink-hd - vesdk.meitu.com client (HD / AI repair / standalone features)
+  console.log(`wink-ai - vesdk.meitu.com client (HD / AI repair / standalone features)
 
 usage:
   node cli.js hd-file [path] - upload the file, then run HD
@@ -125,7 +125,7 @@ function buildOpts(cli) {
 // The server serves unregistered numeric ids from a small pool (frequent 1999),
 // so when no gid is configured we register one and keep it for later runs.
 // Registering on every invocation would create a new device each time.
-const GID_CACHE = path.join(os.homedir(), '.wink-hd', 'gid');
+const GID_CACHE = path.join(os.homedir(), '.wink-ai', 'gid');
 
 function cachedGid() {
   try { return fs.readFileSync(GID_CACHE, 'utf8').trim() || null; } catch { return null; }

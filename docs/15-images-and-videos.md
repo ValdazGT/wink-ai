@@ -43,7 +43,7 @@ node cli.js hd https://oss-vesdk-wink-priv.meitudata.com/... --out out.mp4
 ### Module
 
 ```js
-import { WinkHD } from 'wink-hd';
+import { WinkHD } from 'wink-ai';
 
 const hd = new WinkHD({ gid: '1234567890', video: true });
 const up = await hd.upload('clip.mp4');
@@ -78,7 +78,7 @@ files without a recognisable extension.
 ### Module
 
 ```js
-import { WinkHD } from 'wink-hd';
+import { WinkHD } from 'wink-ai';
 
 const hd = new WinkHD({ gid: '1234567890', video: false });
 const up = await hd.upload('photo.jpg', { type: 'vesdk-wink-photo' });

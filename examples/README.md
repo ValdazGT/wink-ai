@@ -7,7 +7,7 @@ node examples/<file>.mjs [arguments]
 ```
 
 They use a guest device id automatically (registered on first use and cached in
-`~/.wink-hd/gid`), so no account is needed. Every script prints a short usage line
+`~/.wink-ai/gid`), so no account is needed. Every script prints a short usage line
 when called without arguments.
 
 | file | what it shows |

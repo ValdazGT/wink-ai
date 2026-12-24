@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   resolveFeature, applyFeature, featureList, FEATURES,
   buildDelivery, buildOperations, parseParams, normalizeOptions, validateSettings,
-} from 'wink-hd';
+} from 'wink-ai';
 
 test('feature registry resolves keys, aliases and gears', () => {
   assert.ok(featureList().length >= 20);

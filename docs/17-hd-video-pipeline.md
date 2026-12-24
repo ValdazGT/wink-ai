@@ -42,7 +42,7 @@ predictable H.264 mp4 instead of whatever the gallery produced.
 
 `RealCloudHandler.delivery()` calls the Retrofit method
 `zhm.n(type, return_ext, media_info, source_url, j420_trans, sr_mode, …)`, the
-same body `wink-hd` builds.
+same body `wink-ai` builds.
 
 ## While polling
 
@@ -76,11 +76,11 @@ body, which the app honours.
 
 So a user of the app can see this message too. It is not something the app hides.
 
-## Consequence for `wink-hd`
+## Consequence for `wink-ai`
 
 Two gaps against the app: we upload the original file (no pre-encode) and we do
 not send a cover. Both were measured and neither changes the acceptance rate of
 `/meitu_ai/delivery`; see the table in
 [12 - gid registration](12-analytics-ugtr-protocol.md#the-delivery-gate-is-not-identity).
-What `wink-hd` does instead of the pre-encode is documented in
+What `wink-ai` does instead of the pre-encode is documented in
 [15 - HD for images and videos](15-images-and-videos.md).

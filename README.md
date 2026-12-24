@@ -28,7 +28,7 @@ Node.js 18+ (uses global `fetch`). No runtime dependencies.
 
 ```bash
 git clone https://github.com/ValdazGT/wink-ai.git
-cd wink-hd
+cd wink-ai
 npm install          # installs esbuild, used only for building
 npm run build        # src/ -> dist/esm, dist/cjs, dist/types
 npm test
@@ -174,7 +174,7 @@ node cli.js hd-file photo.jpg --photo --out photo_hd.jpg
 ```
 
 ```js
-import { WinkHD } from 'wink-hd';
+import { WinkHD } from 'wink-ai';
 
 // video: 720p -> 1080p
 await new WinkHD().hdFile('clip.mp4', { out: 'clip_hd.mp4' }); // registers a gid if needed
@@ -298,13 +298,13 @@ The package ships both ESM and CommonJS builds (`dist/esm` and `dist/cjs`), so
 package by name:
 
 ```js
-import wink, { WinkHD, render, sign, uploadFile } from 'wink-hd';
+import wink, { WinkHD, render, sign, uploadFile } from 'wink-ai';
 ```
 
 High level, with the same option shape as `settings.json` (no file needed):
 
 ```js
-import { render } from 'wink-hd';
+import { render } from 'wink-ai';
 
 const res = await render('photo.jpg', {
   feature: 'super-res', // key from `node cli.js features`

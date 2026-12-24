@@ -7,7 +7,7 @@
 // photo polling keys; see docs/15-images-and-videos.md.
 
 import fs from 'node:fs';
-import { render } from 'wink-hd';
+import { render } from 'wink-ai';
 
 const [input, out = 'out-image.jpg', levelArg = '1'] = process.argv.slice(2);
 if (!input) {

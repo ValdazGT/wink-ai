@@ -1,4 +1,4 @@
-# wink-hd - documentation index
+# wink-ai - documentation index
 
 Full reverse-engineering write-up for the `vesdk.meitu.com` client in this
 repository, built from the shipped Wink 3.22.5 artifact.

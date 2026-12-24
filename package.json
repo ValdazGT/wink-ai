@@ -1,5 +1,5 @@
 {
-  "name": "wink-hd",
+  "name": "wink-ai",
   "version": "1.3.0",
   "description": "Node.js client for vesdk.meitu.com (Wink HD / AI repair and standalone cloud features) - request signer, upload flow and cloud delivery, no account required",
   "type": "module",
@@ -16,7 +16,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "wink-hd": "./dist/esm/cli.js"
+    "wink-ai": "./dist/esm/cli.js"
   },
   "files": [
     "dist",

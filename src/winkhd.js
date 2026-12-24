@@ -1,6 +1,6 @@
 // High level facade over the vesdk client.
 //
-//   import { WinkHD } from 'wink-hd';
+//   import { WinkHD } from 'wink-ai';
 //   const hd = new WinkHD(); // guest device id registered lazily
 //   const res = await hd.render('photo.jpg', { feature: 'super-res', gear: '2k' });
 //

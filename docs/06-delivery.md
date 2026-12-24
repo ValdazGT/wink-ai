@@ -69,7 +69,7 @@ In declaration order. "app source" is the Kotlin/Java producer.
 | 43 | `source_msg_id` | | |
 | 44 | `client_ab_codes` | | |
 
-`wink-hd` only sends the fields that matter for a plain repair job: `type`,
+`wink-ai` only sends the fields that matter for a plain repair job: `type`,
 `source_url`, `media_info`, `j420_trans`, `quality_ai_params`, `ext_params`, plus
 the optional `open_degree` / `return_ext` / `sr_mode` / `denoise_level`.
 
@@ -190,7 +190,7 @@ Live confirmation:
 | color, frames | nothing |
 | shake | operation only, never appears in the map |
 
-`wink-hd` implements exactly this in `src/delivery.js`.
+`wink-ai` implements exactly this in `src/delivery.js`.
 
 ## Which `type` for which feature
 
@@ -204,7 +204,7 @@ Live confirmation:
 ## Guest use
 
 A numeric `gid` is the only identity needed. `client_id` selects the application
-record; `wink-hd` sends the H5/MTCP id `1189857476` because the server accepts it
+record; `wink-ai` sends the H5/MTCP id `1189857476` because the server accepts it
 for these routes. See [09 - Identity and guest access](09-identity-and-guest.md).
 
 ## Code map

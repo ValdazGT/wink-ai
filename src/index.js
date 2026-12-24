@@ -1,9 +1,9 @@
 // Public module surface. Consumers import from here rather than from src/.
 //
-//   import { WinkHD, render, sign, uploadFile } from 'wink-hd';
+//   import { WinkHD, render, sign, uploadFile } from 'wink-ai';
 //
 // The package is ESM-only. CommonJS callers on Node >= 22.12 can still use
-// require('wink-hd'), which loads this file through require(esm).
+// require('wink-ai'), which loads this file through require(esm).
 
 import { WinkHD } from './winkhd.js';
 import { VesdkClient, DEFAULT_BASE, SIGN_ID, WEB_CLIENT_ID } from './api.js';

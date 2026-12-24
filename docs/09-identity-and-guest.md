@@ -1,7 +1,7 @@
 # 09 - Identity and guest access
 
 Three different identifiers appear in Wink's requests. Only two matter to
-`wink-hd`, and neither requires a login.
+`wink-ai`, and neither requires a login.
 
 ## The three identifiers
 
@@ -13,7 +13,7 @@ manifest meta-data). Wink also ships the value `1189857476`, which is the
 MTCP/H5 client id (`w94.java` calls `MTCPWebHelper.init(application, "1189857476")`,
 and `WebviewActivity`'s bridge hands `clientId = "1189857476"` to H5 pages).
 
-`wink-hd` sends `1189857476`. The server accepts it for the routes used here;
+`wink-ai` sends `1189857476`. The server accepts it for the routes used here;
 sending only the 19-digit signing id instead is rejected with
 `1000 未授权的应用app_id`.
 
@@ -75,7 +75,7 @@ with exponential backoff.
   also signed. It is optional for the delivery path.
 
 The `func_limit_*` quota endpoints do require a valid device token: without it
-they answer `{"code":400,"error":"设备gid错误"}`. `wink-hd` does not call them.
+they answer `{"code":400,"error":"设备gid错误"}`. `wink-ai` does not call them.
 
 ## Where the app's real `gid` comes from
 
@@ -108,7 +108,7 @@ returned a `gid` immediately. See
 The gate itself is real: the server serves an **unregistered** id from a small
 pool (measured 8/20, and 3/20 - 0/10 in other runs), while an id that came out of
 registration is served almost always (10/10, 9/10). `mintGid()` produces one, so
-`wink-hd` registers a device on first use and keeps that id.
+`wink-ai` registers a device on first use and keeps that id.
 
 When a delivery is refused with 1999 anyway - a device id can cool down after a
 burst - `deliverWithRetry` does not wait: it registers a fresh device and retries

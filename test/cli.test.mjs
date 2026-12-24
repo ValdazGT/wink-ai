@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sign } from 'wink-hd';
+import { sign } from 'wink-ai';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const run = (args, runner = 'cli.js') => spawnSync(process.execPath, [path.join(root, runner), ...args], {

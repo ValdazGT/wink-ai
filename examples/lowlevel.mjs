@@ -11,7 +11,7 @@ import {
   VesdkClient, sign, secretFor, signedParams, buildDelivery,
   uploadFile, processVideo, download,
   defaultUploadType, guessMime, isPhotoFile, VIDEO_TYPE,
-} from 'wink-hd';
+} from 'wink-ai';
 import fs from 'node:fs';
 
 // Signer

@@ -1,5 +1,5 @@
 {
-  // Render settings for wink-hd. JSONC: comments are stripped before parsing.
+  // Render settings for wink-ai. JSONC: comments are stripped before parsing.
   // Command line flags override anything set here.
   //
   //   node cli.js settings - show the resolved values

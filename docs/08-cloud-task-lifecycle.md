@@ -108,7 +108,7 @@ and is normal during the first polls.
 `media_profiles` describing width/height/fps/size. `media_data_insarr` carries
 inline data when the response inlines the media instead of a URL.
 
-## Where `wink-hd` sits
+## Where `wink-ai` sits
 
 ```
 fb1.buildOperations/buildDelivery -> src/delivery.js
@@ -118,5 +118,5 @@ upload/policy + Qiniu -> src/upload.js
 CloudTask.E()/type selection -> src/delivery.js (`scenario`, `video`)
 ```
 
-The UI, the level model and the quota bookkeeping are not reproduced: `wink-hd`
+The UI, the level model and the quota bookkeeping are not reproduced: `wink-ai`
 sends the operation list and level directly.

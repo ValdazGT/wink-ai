@@ -77,7 +77,7 @@ profile: {"media_data_width":1920,"media_data_height":1080,"media_data_size":238
 ### Module
 
 ```js
-import { watch, progressSnapshot } from 'wink-hd';
+import { watch, progressSnapshot } from 'wink-ai';
 
 const snap = progressSnapshot(queryResponse, predictElapsed);
 // { state: 'running', percent: 40, remainingMs: 18000, stages: ['hd','sr'], ... }

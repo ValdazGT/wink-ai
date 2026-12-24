@@ -11,7 +11,7 @@ numeric `gid`, while the app - guest, no account - passes immediately. The
 device identity is the difference, so this document records the protocol and,
 in particular, where every field comes from.
 
-`wink-hd` uses the `refresh_gid` half of this: `src/gid.js` `mintGid()` registers
+`wink-ai` uses the `refresh_gid` half of this: `src/gid.js` `mintGid()` registers
 a device and `deliverWithRetry` calls it after a `1999` refusal. The token half
 (`/token/refresh` → `Gnum-Token`) is implemented for completeness; delivery works
 without that header.
@@ -225,7 +225,7 @@ byteBufferWrap.put(bArrM); // RSA slot       <- key
 ```
 
 The 16 plaintext bytes in the header are the **IV**; the RSA blob carries the
-**key**. `wink-hd` had the two swapped: it sent the key in plaintext and
+**key**. `wink-ai` had the two swapped: it sent the key in plaintext and
 RSA-encrypted the key as well. The server therefore used the key as the IV while
 the body had been encrypted with a different IV, failed to decrypt it, and
 answered with the bare `state 200` - which the handler treats as an error, so the
