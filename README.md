@@ -164,6 +164,7 @@ Both media types use the same pipeline. Three things differ:
 | upload policy | `vesdk-wink-video` | `vesdk-wink-photo` (carries an image MIME allowlist) |
 | delivery `type` | `22` | `23` |
 | `quality_ai_params` keys | `1/11/13/54` (quality) | `2/12/24` (+ `55` for AI超清; adds `return_ext: 1` on 1-3) |
+| AI UHD (level 4) delivery | `type=22`, key `54` | `type=55` + `classical=1`, key `55` (not `type=23`) |
 
 ```bash
 # video

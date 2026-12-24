@@ -109,6 +109,9 @@ Levels are shared by both media types except for the polling key:
 | 3 | portrait / 人像增强 | `13` (+ `open_degree`) | `24` |
 | 4 | AI ultra-HD / AI超清 | `54` (video) / `55` (photo) | `{}` |
 
+For photo level 4 the delivery uses the `AI_REPAIR_MIXTURE` route: `type=55` and
+`classical=1`, rather than `type=23`. Level 4 on `type=23` is a no-op.
+
 ## Verifying a request without sending it
 
 ```bash

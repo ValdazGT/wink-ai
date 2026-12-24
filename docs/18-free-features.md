@@ -52,6 +52,7 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | AI repair (HD) | - (`ai_repair`) | 22 / 23 | video / photo | `quality_ai_params` | see [17](17-hd-video-pipeline.md) |
 | 画质修复 高清 | `quality-hd` | **2** | photo | - | JPEG, 2× (1024×1536 → 2048×3072) |
 | 分辨率修复 / AI 超清 | `super-res` | **6** | photo | `sr_mode` 1-4 | JPEG 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
+| AI UHD / AI超清 | `ai-uhd` | **55** | photo | `classical=1` | JPEG ~2x (1024×1536 → 2090×3135); app menu: Quality Enhancer → AI UHD |
 | 分辨率修复 1080P | `super-res-video` | **4** | video | `sr_mode`, video media fields | MP4 |
 | 人像增强 | `portrait-enhance` | **10** | photo | - | JPEG 1024×1536 |
 | 色彩增强 | `color-enhance` | **11** | photo | - | one-frame MP4 (H.264, 25 fps) |

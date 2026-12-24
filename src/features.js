@@ -99,6 +99,15 @@ const FEATURES = {
     module: '调色 / 去灰',
     note: '2x photo upscale',
   },
+  'ai-uhd': {
+    type: '55',
+    media: 'photo',
+    title: 'AI UHD (photo)',
+    module: '画质修复 / AI超清-图片',
+    params: { classical: '1' },
+    note: '2x upscale; the app calls this Quality Enhancer - AI UHD',
+    aliases: ['uhd-ai', 'uhd-photo'],
+  },
   'old-photo-restore': {
     type: '174',
     media: 'photo',

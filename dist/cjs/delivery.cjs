@@ -98,19 +98,23 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
     scenario = opts.scenario;
   }
   if (scenario === "ai_repair") {
+    const video = opts.video !== false;
     const operations = opts.operations || [["quality", opts.level || 1]];
     const { quality_ai_params, ext_params } = buildOperations(
       operations,
-      { video: opts.video !== false, openDegree: opts.openDegree }
+      { video, openDegree: opts.openDegree }
     );
-    return {
-      type: opts.type || (opts.video === false ? "23" : "22"),
+    const photoUhd = !video && operations.some(([kind, level]) => kind === "quality" && Number(level) === 4);
+    const fields = {
+      type: opts.type || (photoUhd ? "55" : video ? "22" : "23"),
       source_url: sourceUrl,
       media_info: opts.mediaInfo || "{}",
       quality_ai_params,
       ext_params,
       j420_trans: opts.j420Trans == null ? "0" : String(opts.j420Trans)
     };
+    if (photoUhd) fields.classical = "1";
+    return fields;
   }
   if (scenario === "pro") {
     const { ext_params } = buildOperations([["quality", opts.level || 1]], { video: true, aiRepair: false });

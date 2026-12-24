@@ -94,6 +94,15 @@ const FEATURES = {
     module: "\u8C03\u8272 / \u53BB\u7070",
     note: "2x photo upscale"
   },
+  "ai-uhd": {
+    type: "55",
+    media: "photo",
+    title: "AI UHD (photo)",
+    module: "\u753B\u8D28\u4FEE\u590D / AI\u8D85\u6E05-\u56FE\u7247",
+    params: { classical: "1" },
+    note: "2x upscale; the app calls this Quality Enhancer - AI UHD",
+    aliases: ["uhd-ai", "uhd-photo"]
+  },
   "old-photo-restore": {
     type: "174",
     media: "photo",

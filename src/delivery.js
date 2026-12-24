@@ -78,17 +78,23 @@ function buildDelivery(scenario, sourceUrl, opts = {}) {
   if (scenario === 'ai_repair') {
     // Matches the app's default "HD / dasar": only quality is enabled (level 1 ->
     // polling 1 -> quality_ai_params {"1":{}}). Denoise/super/... are opt-in.
+    const video = opts.video !== false;
     const operations = opts.operations || [['quality', opts.level || 1]];
     const { quality_ai_params, ext_params } = buildOperations(operations,
-      { video: opts.video !== false, openDegree: opts.openDegree });
-    return {
-      type: opts.type || (opts.video === false ? '23' : '22'),
+      { video, openDegree: opts.openDegree });
+    // Photo AI UHD (quality level 4) uses the AI_REPAIR_MIXTURE route: wire type
+    // 55 with classical=1, not type 23 with key 55 (which is a fast no-op).
+    const photoUhd = !video && operations.some(([kind, level]) => kind === 'quality' && Number(level) === 4);
+    const fields = {
+      type: opts.type || (photoUhd ? '55' : (video ? '22' : '23')),
       source_url: sourceUrl,
       media_info: opts.mediaInfo || '{}',
       quality_ai_params,
       ext_params,
       j420_trans: opts.j420Trans == null ? '0' : String(opts.j420Trans),
     };
+    if (photoUhd) fields.classical = '1';
+    return fields;
   }
   if (scenario === 'pro') {
     const { ext_params } = buildOperations([['quality', opts.level || 1]], { video: true, aiRepair: false });
