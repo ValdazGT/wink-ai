@@ -10,7 +10,7 @@ about it.
 |---|---|---|
 | delivery `type` | `22` | `23` |
 | upload policy `type` | `vesdk-wink-video` | `vesdk-wink-photo` |
-| `quality_ai_params` keys (quality) | `1 / 11 / 13 / 54` | `2 / 12 / 24` |
+| `quality_ai_params` keys (quality) | `1 / 11 / 13 / 54` | `2 / 12 / 24 / 55` |
 | `AiRepairParam` for quality levels | level 3 → `open_degree`; 1,2 → `{}` | levels 1..3 → `return_ext: 1` |
 | typical result | 720p → 1080p | 720×720 → 1440×1440 |
 | `msg_id` shape | uuid-like | prefixed `t_mt…` |
@@ -107,7 +107,7 @@ Levels are shared by both media types except for the polling key:
 | 1 | HD / 高清 | `1` | `2` |
 | 2 | super-HD / 超清 | `11` | `12` |
 | 3 | portrait / 人像增强 | `13` (+ `open_degree`) | `24` |
-| 4 | AI ultra-HD / AI超清 (video only) | `54` | - |
+| 4 | AI ultra-HD / AI超清 | `54` (video) / `55` (photo) | `{}` |
 
 ## Verifying a request without sending it
 

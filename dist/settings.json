@@ -29,7 +29,7 @@
   // Operations to enable. Only these are sent, matching the app, where every
   // operation starts at level 0 (off) until the user turns it on.
   //
-  //   quality: operationList type 1 (画质修复), key 1/11/13/54, level 3 also sets open_degree
+  //   quality: operationList type 1 (画质修复), key 1/11/13/54 video / 2/12/24/55 photo, level 3 also sets open_degree
   //   super: operationList type 2 (超清), key 5 (video) / 6 (photo), {"sr_mode":1|2|3}
   //   denoise: operationList type 3 (降噪), key 9 (video) / 10 (photo), denoise_level
   //   color: operationList type 4 (色彩增强), key 14 (video) / 15 (photo), no field
@@ -38,7 +38,7 @@
   //   shake: operationList type 7 (防抖), no key (operation only)
   //
   // Level ranges:
-  //   quality 1..4: HD / 超清 / 人像增强 / AI超清
+  //   quality 1..4: HD / 超清 / 人像增强 / AI超清 (video key 54, photo key 55)
   //   super 1..3: 1080p / 2K / 4K
   //   denoise 1..3: low / median / high
   //   night 1..2: low / median

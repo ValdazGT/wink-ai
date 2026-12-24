@@ -33,6 +33,10 @@ test('buildDelivery covers the ai_repair, plain and feature paths', () => {
   assert.equal(photo.type, '23');
   assert.equal(photo.quality_ai_params, '{"12":{"return_ext":1}}');
 
+  const photoUhd = buildDelivery('ai_repair', 'https://host/p.jpg', { video: false, operations: [['quality', 4]] });
+  assert.equal(photoUhd.type, '23');
+  assert.equal(photoUhd.quality_ai_params, '{"55":{}}');
+
   const feature = buildDelivery('plain', 'https://host/p.jpg', { feature: 'quality-hd' });
   assert.equal(feature.type, '2');
   assert.equal(feature.sr_mode, undefined);

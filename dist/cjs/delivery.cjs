@@ -41,6 +41,7 @@ const LEVEL_POLLING = /* @__PURE__ */ new Map([
   ["quality:0:1", 2],
   ["quality:0:2", 12],
   ["quality:0:3", 24],
+  ["quality:0:4", 55],
   ["super:1:1", 5],
   ["super:1:2", 5],
   ["super:1:3", 5],

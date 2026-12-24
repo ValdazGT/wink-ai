@@ -15,7 +15,7 @@ const OPERATION_TYPE = {
 // is the key used inside quality_ai_params.
 const LEVEL_POLLING = new Map([
   ['quality:1:1', 1], ['quality:1:2', 11], ['quality:1:3', 13], ['quality:1:4', 54],
-  ['quality:0:1', 2], ['quality:0:2', 12], ['quality:0:3', 24],
+  ['quality:0:1', 2], ['quality:0:2', 12], ['quality:0:3', 24], ['quality:0:4', 55],
   ['super:1:1', 5], ['super:1:2', 5], ['super:1:3', 5],
   ['super:0:1', 6], ['super:0:2', 6], ['super:0:3', 6],
   ['denoise:1:1', 9], ['denoise:1:2', 9], ['denoise:1:3', 9],
