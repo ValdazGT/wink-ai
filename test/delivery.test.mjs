@@ -24,6 +24,9 @@ test('feature registry resolves keys, aliases and gears', () => {
   assert.equal(resolveFeature('anime-video').type, '112');
   assert.equal(resolveFeature('concert-video').type, '129');
   assert.equal(resolveFeature('product-video').type, '154');
+  assert.equal(resolveFeature('remove-text').type, '99');
+  assert.equal(resolveFeature('remove-watermark').type, '95');
+  assert.equal(resolveFeature('remove-watermark-video').type, '5');
   assert.throws(() => resolveFeature('nope'), /unknown feature/);
   assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
   assert.equal(FEATURES['super-res'].type, '6');

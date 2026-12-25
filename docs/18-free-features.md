@@ -64,8 +64,9 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 夜景提升 中档 | `night-enhance` | **14** | photo | - | JPEG |
 | 夜景提升 高档 | `night-enhance-video` | **13** | video | video media fields | MP4 |
 | 噪点消除 低档 | `denoise` | **8** | photo | - | JPEG |
-| 去水印 / 文字消除 | `text-erase` | **15** | photo | - | JPEG 1024×1536 |
-| 去水印 / 一键去印 | `watermark-erase` | **5** | video | video media fields | MP4 1080×1080; photo input parks |
+| AI消除 文字 (auto) | `text-erase` | **99** | photo | - | JPEG; removes text overlay (CC test removed) |
+| AI消除 水印 (auto) | `watermark-erase` | **95** | photo | - | PNG; removes watermark overlay (CC test removed) |
+| 去水印 / 一键去印 (legacy) | `watermark-erase-video` | **5** | video | video media fields | MP4 1080×1080; photo input parks |
 | 演唱会修复 / Concert | `concert-restore` | **128** | photo | - | JPEG 720×720 → 2048×2048 |
 | 游戏修复 / Game | `game-repair` | **91** | photo | - | JPEG 720×720 → 2160×2160 |
 | 动漫修复(图片) / Animation | `anime-repair` | **111** | photo | - | PNG 720×720 → 2880×2880 (~24 MB) |
@@ -99,6 +100,13 @@ one: `type=54`, `classical=1`, video media fields, and no `quality_ai_params` or
 `ext_params`. The old `type=22` + key 54 request completes but keeps the input
 resolution; the 54 route upscales 480×480 to 1440×1440. The server caps guest
 clips at 2 seconds (`当前只能导入不超过2s视频`).
+
+Text and watermark erasing use the AI消除 level table (`AiEliminateLevel`):
+watermark = type 95 photo / 94 video, text = 99 photo / 98 video. Type 15 is
+**not** text erasing - it is the color-enhance polling key and returns an enhanced
+image with the text still there. Photo 95/99 removed the CC overlay in tests;
+video 94/98 completed but the synthetic CC overlay remained, so only the photo
+features are registered for now. The old 去水印 一键去印 route is type 5 (video).
 
 The Quality Enhancer Scenario buttons map to `QualityRepairLevel` wire types,
 which differ from the legacy catalog `function_type` values: high blur 125,

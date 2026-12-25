@@ -33,6 +33,6 @@ test('default settings resolve to the packaged settings.json in both builds', ()
 test('feature and delivery helpers work from the CJS build', () => {
   assert.deepEqual(cjs.resolveFeature('super-res', { gear: '2k' }).params, { sr_mode: '2' });
   const body = cjs.buildDelivery('plain', 'https://host/p.jpg', { feature: 'text-erase' });
-  assert.equal(body.type, '15');
+  assert.equal(body.type, '99');
   assert.equal(body.source_url, 'https://host/p.jpg');
 });

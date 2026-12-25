@@ -81,12 +81,28 @@ const FEATURES = {
     aliases: ["noise"]
   },
   "text-erase": {
-    type: "15",
+    type: "99",
     media: "photo",
-    title: "Text erase",
-    module: "\u53BB\u6C34\u5370 / \u6587\u5B57\u6D88\u9664",
-    note: "photo watermark/text erase; works on JPEG input",
-    aliases: ["subtitle-erase", "remove-text"]
+    title: "AI text eraser",
+    module: "AI\u6D88\u9664 / \u6587\u5B57",
+    note: "auto-removes text overlays from photos (verified removes CC overlay)",
+    aliases: ["remove-text", "subtitle-erase", "eraser-text", "hapus-teks"]
+  },
+  "watermark-erase": {
+    type: "95",
+    media: "photo",
+    title: "AI watermark eraser",
+    module: "AI\u6D88\u9664 / \u6C34\u5370",
+    note: "auto-removes watermarks from photos (verified removes CC overlay)",
+    aliases: ["remove-watermark", "hapus-watermark"]
+  },
+  "watermark-erase-video": {
+    type: "5",
+    media: "video",
+    title: "Watermark erase (video, legacy)",
+    module: "\u53BB\u6C34\u5370 / \u4E00\u952E\u53BB\u5370",
+    note: "legacy video one-click route; type 5 parks on photos",
+    aliases: ["remove-watermark-video", "watermark-video"]
   },
   "concert-restore": {
     type: "128",
@@ -241,14 +257,6 @@ const FEATURES = {
     title: "Color boost (video)",
     module: "\u8272\u5F69\u589E\u5F3A",
     aliases: ["color-boost-video"]
-  },
-  "watermark-erase": {
-    type: "5",
-    media: "video",
-    title: "Watermark erase",
-    module: "\u53BB\u6C34\u5370 / \u4E00\u952E\u53BB\u5370",
-    note: "video only; type 5 parks on photos - use text-erase for photos",
-    aliases: ["remove-watermark"]
   },
   "expand-video": {
     type: "36",

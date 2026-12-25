@@ -107,7 +107,8 @@ await render('clip.mp4', { feature: 'cutout' });
 | `color-unify` | 12 | photo | tone unify |
 | `night-enhance` | 14 | photo | night boost |
 | `denoise` | 8 | photo | noise removal |
-| `text-erase` | 15 | photo | erase text/watermark on photos |
+| `text-erase` | 99 | photo | AI text eraser (auto, photos) |
+| `watermark-erase` | 95 | photo | AI watermark eraser (auto, photos) |
 | `face-hd` | 90 | photo | face HD |
 | `head-wrap` | 91 | photo | head/shape fix |
 | `cinematic-photo` | 126 | photo | cinematic photo |
@@ -126,7 +127,7 @@ await render('clip.mp4', { feature: 'cutout' });
 | `super-res-video` | 4 | video | gear `1080p` |
 | `frame-interpolation` | 3 | video | frame interpolation |
 | `color-enhance-video` | 9 | video | color boost for clips |
-| `watermark-erase` | 5 | video | erase overlay/watermark (video only) |
+| `watermark-erase-video` | 5 | video | legacy video one-click watermark erase |
 | `expand-video` | 36 | video | outpainting for clips |
 | `cutout` | 44 | video | human cut out |
 

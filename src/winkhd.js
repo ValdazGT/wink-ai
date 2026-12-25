@@ -153,7 +153,7 @@ class WinkHD {
    *
    *   await hd.render('photo.jpg', { feature: 'color-enhance' });
    *   await hd.render('photo.jpg', { feature: 'super-res', gear: '4k' });
-   *   await hd.render({ url }, { scenario: 'plain', type: '15' });
+   *   await hd.render({ url }, { scenario: 'plain', type: '99' });
    *   await hd.render(bytes, { feature: 'ai-uhd' });
    */
   async render(input, options = {}) {
