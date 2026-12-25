@@ -108,7 +108,6 @@ await render('clip.mp4', { feature: 'cutout' });
 | `night-enhance` | 14 | photo | night boost |
 | `denoise` | 8 | photo | noise removal |
 | `text-erase` | 15 | photo | erase text |
-| `concert-restore` | 73 | photo | concert photo restore |
 | `face-hd` | 90 | photo | face HD |
 | `head-wrap` | 91 | photo | head/shape fix |
 | `cinematic-photo` | 126 | photo | cinematic photo |
