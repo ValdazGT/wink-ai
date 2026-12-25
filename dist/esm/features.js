@@ -5,7 +5,7 @@ const FEATURES = {
     title: "Quality HD",
     module: "\u753B\u8D28\u4FEE\u590D / \u9AD8\u6E05",
     note: "2x photo upscale; 1024x1536 becomes 2048x3072",
-    aliases: ["hd-photo", "upscale"]
+    aliases: ["hd-photo", "photo-hd", "upscale"]
   },
   "super-res": {
     type: "6",
@@ -60,7 +60,7 @@ const FEATURES = {
     title: "AI text eraser",
     module: "AI\u6D88\u9664 / \u6587\u5B57",
     note: "auto-removes text overlays from photos (verified removes CC overlay)",
-    aliases: ["remove-text", "subtitle-erase", "eraser-text", "hapus-teks"]
+    aliases: ["remove-text", "text-eraser", "subtitle-erase", "erase-text"]
   },
   "watermark-erase": {
     type: "95",
@@ -68,7 +68,7 @@ const FEATURES = {
     title: "AI watermark eraser",
     module: "AI\u6D88\u9664 / \u6C34\u5370",
     note: "auto-removes watermarks from photos (verified removes CC overlay)",
-    aliases: ["remove-watermark", "hapus-watermark"]
+    aliases: ["remove-watermark", "watermark-eraser"]
   },
   "watermark-erase-video": {
     type: "5",
@@ -76,7 +76,7 @@ const FEATURES = {
     title: "Watermark erase (video, legacy)",
     module: "\u53BB\u6C34\u5370 / \u4E00\u952E\u53BB\u5370",
     note: "legacy video one-click route; type 5 parks on photos",
-    aliases: ["remove-watermark-video", "watermark-video"]
+    aliases: ["remove-watermark-video", "watermark-eraser-video", "watermark-video"]
   },
   "concert-restore": {
     type: "128",
@@ -84,7 +84,7 @@ const FEATURES = {
     title: "Concert restore",
     module: "\u753B\u8D28\u4FEE\u590D / \u6F14\u5531\u4F1A\u4FEE\u590D",
     note: "Quality Enhancer Scenario - Concert; 720x720 -> 2048x2048 JPEG",
-    aliases: ["concert", "konser"]
+    aliases: ["concert"]
   },
   "game-repair": {
     type: "91",
@@ -100,7 +100,7 @@ const FEATURES = {
     title: "Anime repair",
     module: "\u753B\u8D28\u4FEE\u590D / \u52A8\u6F2B\u4FEE\u590D(\u56FE\u7247)",
     note: "Quality Enhancer Scenario - Animation; returns PNG (2880x2880 in test)",
-    aliases: ["anime", "animation", "animasi", "anime-photo"]
+    aliases: ["anime", "animation", "anime-photo"]
   },
   "product-repair": {
     type: "72",
@@ -108,7 +108,7 @@ const FEATURES = {
     title: "Product photo repair",
     module: "\u753B\u8D28\u4FEE\u590D / \u5546\u54C1\u56FE\u4FEE\u590D",
     note: "Quality Enhancer Scenario - Product; 720x720 -> 2560x2560 JPEG",
-    aliases: ["product", "produk", "product-photo"]
+    aliases: ["product", "product-photo"]
   },
   "text-chart-repair": {
     type: "73",
@@ -116,7 +116,7 @@ const FEATURES = {
     title: "Text and chart repair",
     module: "\u753B\u8D28\u4FEE\u590D / \u56FE\u8868\u6587\u5B57\u4FEE\u590D",
     note: "Quality Enhancer Scenario - Text; 720x720 -> 2880x2880 JPEG",
-    aliases: ["chart-text", "text-repair", "teks", "text-chart"]
+    aliases: ["chart-text", "text-repair", "text-chart"]
   },
   "face-hd": {
     type: "90",
@@ -144,7 +144,7 @@ const FEATURES = {
     title: "High blur repair (photo)",
     module: "\u753B\u8D28\u4FEE\u590D / \u9AD8\u7CCA\u4FEE\u590D(\u56FE\u7247)",
     note: "restores very blurry photos; ~2.8x output (720 -> 2048)",
-    aliases: ["blur-photo", "photo-blur", "high-blur", "foto-blur"]
+    aliases: ["blur-photo", "photo-blur", "high-blur"]
   },
   "de-gray": {
     type: "124",
@@ -177,7 +177,7 @@ const FEATURES = {
     title: "Anime repair (video)",
     module: "\u753B\u8D28\u4FEE\u590D / \u52A8\u6F2B\u4FEE\u590D(\u89C6\u9891)",
     note: "Quality Enhancer Scenario - Animation; 480x480 -> 2160x2160 MP4",
-    aliases: ["anime-video", "animation-video", "animasi-video"]
+    aliases: ["anime-video", "animation-video"]
   },
   "concert-restore-video": {
     type: "129",
@@ -185,7 +185,7 @@ const FEATURES = {
     title: "Concert restore (video)",
     module: "\u753B\u8D28\u4FEE\u590D / \u6F14\u5531\u4F1A\u4FEE\u590D(\u89C6\u9891)",
     note: "Quality Enhancer Scenario - Concert; 480x480 -> 1440x1440 MP4",
-    aliases: ["concert-video", "konser-video"]
+    aliases: ["concert-video"]
   },
   "product-repair-video": {
     type: "154",
@@ -193,14 +193,14 @@ const FEATURES = {
     title: "Product video repair",
     module: "\u5546\u8BE6\u89C6\u9891\u4FEE\u590D / \u5546\u54C1\u89C6\u9891\u4FEE\u590D",
     note: "Quality Enhancer Scenario - Product; 480x480 -> 2160x2160 MP4",
-    aliases: ["product-video", "produk-video"]
+    aliases: ["product-video"]
   },
   "old-photo-restore": {
     type: "174",
     media: "photo",
     title: "Old photo restore",
     module: "\u8001\u7167\u7247 / \u8001\u7167\u7247\u4FEE\u590D",
-    aliases: ["old-photo", "restore-old", "de-scratch", "foto-lama", "old-photo-repair"]
+    aliases: ["old-photo", "restore-old", "old-photo-repair", "de-scratch"]
   },
   "night-enhance-video": {
     type: "13",
@@ -249,7 +249,12 @@ const FEATURES = {
 };
 const ALIASES = {};
 for (const [key, f] of Object.entries(FEATURES)) {
-  for (const a of f.aliases || []) ALIASES[a] = key;
+  for (const a of f.aliases || []) {
+    if (ALIASES[a] && ALIASES[a] !== key) {
+      throw new Error(`alias "${a}" maps to both ${ALIASES[a]} and ${key}`);
+    }
+    ALIASES[a] = key;
+  }
 }
 function resolveFeature(name, opts = {}) {
   const key = ALIASES[name] || name;

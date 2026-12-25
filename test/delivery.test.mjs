@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  resolveFeature, applyFeature, featureList, FEATURES,
+  resolveFeature, applyFeature, featureList, FEATURES, ALIASES,
   buildDelivery, buildOperations, parseParams, normalizeOptions, validateSettings,
 } from 'wink-ai';
 
@@ -16,20 +16,44 @@ test('feature registry resolves keys, aliases and gears', () => {
   assert.equal(resolveFeature('uhd-video').type, '54');
   assert.equal(resolveFeature('uhd-video').params.classical, '1');
   assert.equal(resolveFeature('game').type, '91');
-  assert.equal(resolveFeature('konser').type, '128');
-  assert.equal(resolveFeature('animasi').type, '111');
-  assert.equal(resolveFeature('produk').type, '72');
-  assert.equal(resolveFeature('teks').type, '73');
-  assert.equal(resolveFeature('foto-lama').type, '174');
+  assert.equal(resolveFeature('concert').type, '128');
+  assert.equal(resolveFeature('animation').type, '111');
+  assert.equal(resolveFeature('product').type, '72');
+  assert.equal(resolveFeature('chart-text').type, '73');
+  assert.equal(resolveFeature('old-photo').type, '174');
   assert.equal(resolveFeature('anime-video').type, '112');
   assert.equal(resolveFeature('concert-video').type, '129');
   assert.equal(resolveFeature('product-video').type, '154');
   assert.equal(resolveFeature('remove-text').type, '99');
+  assert.equal(resolveFeature('text-eraser').type, '99');
+  assert.equal(resolveFeature('erase-text').type, '99');
   assert.equal(resolveFeature('remove-watermark').type, '95');
+  assert.equal(resolveFeature('watermark-eraser').type, '95');
   assert.equal(resolveFeature('remove-watermark-video').type, '5');
+  assert.equal(resolveFeature('watermark-eraser-video').type, '5');
   assert.throws(() => resolveFeature('nope'), /unknown feature/);
   assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
   assert.equal(FEATURES['super-res'].type, '6');
+});
+
+test('feature aliases are unique English names and match every key', () => {
+  const seen = new Map();
+  for (const [key, f] of Object.entries(FEATURES)) {
+    for (const alias of f.aliases || []) {
+      assert.ok(!FEATURES[alias], `alias ${alias} shadows a feature key`);
+      assert.equal(ALIASES[alias], key);
+      assert.ok(!seen.has(alias), `duplicate alias ${alias}`);
+      assert.notEqual(seen.get(alias), key);
+      seen.set(alias, key);
+    }
+  }
+  assert.equal(ALIASES['photo-hd'], 'quality-hd');
+  assert.equal(ALIASES['text-eraser'], 'text-erase');
+  assert.equal(ALIASES['watermark-eraser'], 'watermark-erase');
+  assert.equal(ALIASES['concert'], 'concert-restore');
+  assert.equal(ALIASES['animation'], 'anime-repair');
+  assert.equal(ALIASES['product'], 'product-repair');
+  assert.equal(ALIASES['text-repair'], 'text-chart-repair');
 });
 
 test('applyFeature sets scenario, type, media and params', () => {
