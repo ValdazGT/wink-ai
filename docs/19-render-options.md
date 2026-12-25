@@ -108,6 +108,15 @@ await render(fs.readFileSync('blurry.jpg'), {
   feature: 'high-blur-restore',
   output: { file: 'clean.jpg' },
 });
+await render('game.jpg', { feature: 'game-repair' });
+await render('concert.jpg', { feature: 'konser' });
+await render('anime.jpg', { feature: 'animasi' });
+await render('product.jpg', { feature: 'produk' });
+await render('chart.jpg', { feature: 'teks' });
+await render('old.jpg', { feature: 'foto-lama' });
+await render('anime.mp4', { feature: 'animasi-video' });
+await render('concert.mp4', { feature: 'konser-video' });
+await render('product.mp4', { feature: 'produk-video' });
 await render('clip.mp4', {
   feature: 'ai-uhd-video',
   output: { file: 'clip-uhd.mp4' },

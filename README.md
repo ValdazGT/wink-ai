@@ -114,7 +114,15 @@ await render('clip.mp4', { feature: 'cutout' });
 | `cinematic-photo` | 126 | photo | cinematic photo |
 | `de-gray` | 124 | photo | de-gray |
 | `high-blur-restore` | 125 | photo | restores very blurry photos (~2.8x) |
-| `old-photo-restore` | 174 | photo | old photo repair |
+| `game-repair` | 91 | photo | Quality Enhancer Scenario - Game |
+| `concert-restore` | 128 | photo | concert restore (Scenario - Concert) |
+| `anime-repair` | 111 | photo | anime repair; returns PNG |
+| `product-repair` | 72 | photo | product photo repair |
+| `anime-repair-video` | 112 | video | anime repair for clips |
+| `concert-restore-video` | 129 | video | concert restore for clips |
+| `product-repair-video` | 154 | video | product video repair |
+| `text-chart-repair` | 73 | photo | chart/text repair (Scenario - Text) |
+| `old-photo-restore` | 174 | photo | old photo repair (Scenario - Old Photo) |
 | `night-enhance-video` | 13 | video | night boost for clips |
 | `super-res-video` | 4 | video | gear `1080p` |
 | `frame-interpolation` | 3 | video | frame interpolation |

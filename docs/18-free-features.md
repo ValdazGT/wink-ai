@@ -66,7 +66,14 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 噪点消除 低档 | `denoise` | **8** | photo | - | JPEG |
 | 去水印 / 文字消除 | `text-erase` | **15** | photo | - | JPEG 1024×1536 |
 | 去水印 / 一键去印 | `watermark-erase` | **5** | video | video media fields | MP4 1080×1080 |
-| 演唱会修复 | `concert-restore` | **73** | photo | - | JPEG 2730×4096 |
+| 演唱会修复 / Concert | `concert-restore` | **128** | photo | - | JPEG 720×720 → 2048×2048 |
+| 游戏修复 / Game | `game-repair` | **91** | photo | - | JPEG 720×720 → 2160×2160 |
+| 动漫修复(图片) / Animation | `anime-repair` | **111** | photo | - | PNG 720×720 → 2880×2880 (~24 MB) |
+| 商品图修复 / Product | `product-repair` | **72** | photo | - | JPEG 720×720 → 2560×2560 |
+| 图表文字修复 / Text | `text-chart-repair` | **73** | photo | - | JPEG 720×720 → 2880×2880 |
+| 动漫修复(视频) | `anime-repair-video` | **112** | video | video fields | MP4 480×480 → 2160×2160 |
+| 演唱会修复(视频) | `concert-restore-video` | **129** | video | video fields | MP4 480×480 → 1440×1440 |
+| 商品视频修复 | `product-repair-video` | **154** | video | video fields | MP4 480×480 → 2160×2160 |
 | 面部超清 | `face-hd` | **90** | photo | - | MP4 2160×3240 |
 | 精致五官 / 头包脸 | `head-wrap` | **91** | photo | - | JPEG 2160×3240 |
 | 影视级-图片 | `cinematic-photo` | **126** | photo | - | JPEG 1024×1536 |
@@ -92,6 +99,13 @@ one: `type=54`, `classical=1`, video media fields, and no `quality_ai_params` or
 `ext_params`. The old `type=22` + key 54 request completes but keeps the input
 resolution; the 54 route upscales 480×480 to 1440×1440. The server caps guest
 clips at 2 seconds (`当前只能导入不超过2s视频`).
+
+The Quality Enhancer Scenario buttons map to `QualityRepairLevel` wire types,
+which differ from the legacy catalog `function_type` values: high blur 125,
+game 91, concert 128 (video 129), animation 111 (video 112), product 72
+(video 154), text/chart 73, old photo 174. Game video type 90 parked in tests.
+The old types (66/50/73/60/38/37) either failed or ran a different route; use the
+new types above.
 
 Results arrive as a URL in `media_info_list[0].media_data`. Most photo features
 return a JPEG, but a few (`color-enhance` 11, `face-hd` 90) return a short/one-frame
@@ -151,10 +165,6 @@ same call.
 | 全能修复 / 基础 | 16 | `请上传基准图` | expects a reference/baseline image |
 | 全能修复 / PRO | 65, 67 | parked or aborted | needs PRO params/baseline |
 | 视频抠像 (other gear) | 62 | `base_model_name不能为空`, then `story_info不能为空` | neither string exists in any dex of this build, so the app never sends them |
-| 动漫修复 | 60 | `invalid formula_type` | needs cartoon formula data |
-| 图表文字修复 | 37 | `音频解码错误: list index out of range` | wrong route for a photo |
-| 商品图修复 | 38 | `风格参数缺失` | needs a style param |
-| 游戏修复 | 50 | `参数video_time_type取值范围错误` | needs a media time type |
 | AI上色 | 47 | parked | needs a material/param |
 | AI绘画 | 33 | parked | needs a drawing-style material |
 | 3D照片 | 6, 25 | 6 renders super resolution instead | extra fields come from a material bundle (below); the delivery number is still unidentified |

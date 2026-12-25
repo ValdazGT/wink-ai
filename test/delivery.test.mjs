@@ -15,6 +15,15 @@ test('feature registry resolves keys, aliases and gears', () => {
   assert.equal(resolveFeature('high-blur-restore').media, 'photo');
   assert.equal(resolveFeature('uhd-video').type, '54');
   assert.equal(resolveFeature('uhd-video').params.classical, '1');
+  assert.equal(resolveFeature('game').type, '91');
+  assert.equal(resolveFeature('konser').type, '128');
+  assert.equal(resolveFeature('animasi').type, '111');
+  assert.equal(resolveFeature('produk').type, '72');
+  assert.equal(resolveFeature('teks').type, '73');
+  assert.equal(resolveFeature('foto-lama').type, '174');
+  assert.equal(resolveFeature('anime-video').type, '112');
+  assert.equal(resolveFeature('concert-video').type, '129');
+  assert.equal(resolveFeature('product-video').type, '154');
   assert.throws(() => resolveFeature('nope'), /unknown feature/);
   assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
   assert.equal(FEATURES['super-res'].type, '6');

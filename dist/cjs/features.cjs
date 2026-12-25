@@ -88,10 +88,44 @@ const FEATURES = {
     aliases: ["subtitle-erase", "remove-text"]
   },
   "concert-restore": {
-    type: "73",
+    type: "128",
     media: "photo",
     title: "Concert restore",
-    module: "\u753B\u8D28\u4FEE\u590D / \u6F14\u5531\u4F1A\u4FEE\u590D"
+    module: "\u753B\u8D28\u4FEE\u590D / \u6F14\u5531\u4F1A\u4FEE\u590D",
+    note: "Quality Enhancer Scenario - Concert; 720x720 -> 2048x2048 JPEG",
+    aliases: ["concert", "konser"]
+  },
+  "game-repair": {
+    type: "91",
+    media: "photo",
+    title: "Game repair",
+    module: "\u753B\u8D28\u4FEE\u590D / \u6E38\u620F\u4FEE\u590D",
+    note: "Quality Enhancer Scenario - Game; 720x720 -> 2160x2160 JPEG",
+    aliases: ["game", "game-photo"]
+  },
+  "anime-repair": {
+    type: "111",
+    media: "photo",
+    title: "Anime repair",
+    module: "\u753B\u8D28\u4FEE\u590D / \u52A8\u6F2B\u4FEE\u590D(\u56FE\u7247)",
+    note: "Quality Enhancer Scenario - Animation; returns PNG (2880x2880 in test)",
+    aliases: ["anime", "animation", "animasi", "anime-photo"]
+  },
+  "product-repair": {
+    type: "72",
+    media: "photo",
+    title: "Product photo repair",
+    module: "\u753B\u8D28\u4FEE\u590D / \u5546\u54C1\u56FE\u4FEE\u590D",
+    note: "Quality Enhancer Scenario - Product; 720x720 -> 2560x2560 JPEG",
+    aliases: ["product", "produk", "product-photo"]
+  },
+  "text-chart-repair": {
+    type: "73",
+    media: "photo",
+    title: "Text and chart repair",
+    module: "\u753B\u8D28\u4FEE\u590D / \u56FE\u8868\u6587\u5B57\u4FEE\u590D",
+    note: "Quality Enhancer Scenario - Text; 720x720 -> 2880x2880 JPEG",
+    aliases: ["chart-text", "text-repair", "teks", "text-chart"]
   },
   "face-hd": {
     type: "90",
@@ -146,12 +180,36 @@ const FEATURES = {
     note: "~3x upscale; guest imports are capped at 2 s by the server",
     aliases: ["uhd-video", "video-uhd"]
   },
+  "anime-repair-video": {
+    type: "112",
+    media: "video",
+    title: "Anime repair (video)",
+    module: "\u753B\u8D28\u4FEE\u590D / \u52A8\u6F2B\u4FEE\u590D(\u89C6\u9891)",
+    note: "Quality Enhancer Scenario - Animation; 480x480 -> 2160x2160 MP4",
+    aliases: ["anime-video", "animation-video", "animasi-video"]
+  },
+  "concert-restore-video": {
+    type: "129",
+    media: "video",
+    title: "Concert restore (video)",
+    module: "\u753B\u8D28\u4FEE\u590D / \u6F14\u5531\u4F1A\u4FEE\u590D(\u89C6\u9891)",
+    note: "Quality Enhancer Scenario - Concert; 480x480 -> 1440x1440 MP4",
+    aliases: ["concert-video", "konser-video"]
+  },
+  "product-repair-video": {
+    type: "154",
+    media: "video",
+    title: "Product video repair",
+    module: "\u5546\u8BE6\u89C6\u9891\u4FEE\u590D / \u5546\u54C1\u89C6\u9891\u4FEE\u590D",
+    note: "Quality Enhancer Scenario - Product; 480x480 -> 2160x2160 MP4",
+    aliases: ["product-video", "produk-video"]
+  },
   "old-photo-restore": {
     type: "174",
     media: "photo",
     title: "Old photo restore",
     module: "\u8001\u7167\u7247 / \u8001\u7167\u7247\u4FEE\u590D",
-    aliases: ["old-photo", "restore-old", "de-scratch"]
+    aliases: ["old-photo", "restore-old", "de-scratch", "foto-lama", "old-photo-repair"]
   },
   "night-enhance-video": {
     type: "13",
