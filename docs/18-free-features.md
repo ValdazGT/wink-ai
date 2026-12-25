@@ -65,7 +65,7 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 夜景提升 高档 | `night-enhance-video` | **13** | video | video media fields | MP4 |
 | 噪点消除 低档 | `denoise` | **8** | photo | - | JPEG |
 | 去水印 / 文字消除 | `text-erase` | **15** | photo | - | JPEG 1024×1536 |
-| 去水印 / 一键去印 | `watermark-erase` | **5** | video | video media fields | MP4 1080×1080 |
+| 去水印 / 一键去印 | `watermark-erase` | **5** | video | video media fields | MP4 1080×1080; photo input parks |
 | 演唱会修复 / Concert | `concert-restore` | **128** | photo | - | JPEG 720×720 → 2048×2048 |
 | 游戏修复 / Game | `game-repair` | **91** | photo | - | JPEG 720×720 → 2160×2160 |
 | 动漫修复(图片) / Animation | `anime-repair` | **111** | photo | - | PNG 720×720 → 2880×2880 (~24 MB) |

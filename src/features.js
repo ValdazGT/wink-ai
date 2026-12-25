@@ -64,6 +64,7 @@ const FEATURES = {
     media: 'photo',
     title: 'Text erase',
     module: '去水印 / 文字消除',
+    note: 'photo watermark/text erase; works on JPEG input',
     aliases: ['subtitle-erase', 'remove-text'],
   },
   'concert-restore': {
@@ -225,6 +226,7 @@ const FEATURES = {
     media: 'video',
     title: 'Watermark erase',
     module: '去水印 / 一键去印',
+    note: 'video only; type 5 parks on photos - use text-erase for photos',
     aliases: ['remove-watermark'],
   },
   'expand-video': {

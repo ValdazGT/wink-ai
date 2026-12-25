@@ -85,6 +85,7 @@ const FEATURES = {
     media: "photo",
     title: "Text erase",
     module: "\u53BB\u6C34\u5370 / \u6587\u5B57\u6D88\u9664",
+    note: "photo watermark/text erase; works on JPEG input",
     aliases: ["subtitle-erase", "remove-text"]
   },
   "concert-restore": {
@@ -246,6 +247,7 @@ const FEATURES = {
     media: "video",
     title: "Watermark erase",
     module: "\u53BB\u6C34\u5370 / \u4E00\u952E\u53BB\u5370",
+    note: "video only; type 5 parks on photos - use text-erase for photos",
     aliases: ["remove-watermark"]
   },
   "expand-video": {
