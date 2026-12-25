@@ -109,7 +109,7 @@ await render('clip.mp4', { feature: 'cutout' });
 | `denoise` | 8 | photo | noise removal |
 | `text-erase` | 99 | photo | AI text eraser (auto, photos) |
 | `watermark-erase` | 95 | photo | AI watermark eraser (auto, photos) |
-| `face-hd` | 90 | photo | face HD |
+| `face-hd` | 137 | photo | face HD (JPEG) |
 | `head-wrap` | 91 | photo | head/shape fix |
 | `cinematic-photo` | 126 | photo | cinematic photo |
 | `de-gray` | 124 | photo | de-gray |

@@ -119,11 +119,11 @@ const FEATURES = {
     aliases: ["chart-text", "text-repair", "text-chart"]
   },
   "face-hd": {
-    type: "90",
+    type: "137",
     media: "photo",
     title: "Face HD",
     module: "AI\u7F8E\u5BB9 / \u9762\u90E8\u8D85\u6E05",
-    note: "returns a short MP4 on a photo input",
+    note: "returns JPEG; type 90 is a video route (MP4)",
     aliases: ["face-super-res"]
   },
   "head-wrap": {

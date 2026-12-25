@@ -75,7 +75,7 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 动漫修复(视频) | `anime-repair-video` | **112** | video | video fields | MP4 480×480 → 2160×2160 |
 | 演唱会修复(视频) | `concert-restore-video` | **129** | video | video fields | MP4 480×480 → 1440×1440 |
 | 商品视频修复 | `product-repair-video` | **154** | video | video fields | MP4 480×480 → 2160×2160 |
-| 面部超清 | `face-hd` | **90** | photo | - | MP4 2160×3240 |
+| 面部超清 | `face-hd` | **137** | photo | - | JPEG (720×720 source stays 720×720); type 90 is a video anime route (MP4) |
 | 精致五官 / 头包脸 | `head-wrap` | **91** | photo | - | JPEG 2160×3240 |
 | 影视级-图片 | `cinematic-photo` | **126** | photo | - | JPEG 1024×1536 |
 | 调色 / 去灰 | `de-gray` | **124** | photo | - | JPEG 2090×3135 |
