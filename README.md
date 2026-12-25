@@ -102,11 +102,12 @@ await render('clip.mp4', { feature: 'cutout' });
 | `ai-uhd` | 55 | photo | AI UHD ~2x (`classical=1`) |
 | `ai-uhd-video` | 54 | video | AI UHD ~3x; server caps guest clips at 2 s |
 | `super-res` | 6 | photo | gears `1080p`, `2k`, `4k`, `8k` |
-| `portrait-enhance` | 10 | photo | portrait enhancement |
-| `color-enhance` | 11 | photo | color boost |
-| `color-unify` | 12 | photo | tone unify |
-| `night-enhance` | 14 | photo | night boost |
-| `denoise` | 8 | photo | noise removal |
+| `portrait-enhance` | 24 | photo | portrait enhancement |
+| `color-enhance` | 15 | photo | color boost (JPEG) |
+| `color-unify` | 211 | photo | tone unify (needs reference image) |
+| `night-enhance` | 20 | photo | night boost (JPEG) |
+| `denoise` | 10 | photo | noise removal (JPEG) |
+| `denoise-video` | 9 | video | noise removal (MP4) |
 | `text-erase` | 99 | photo | AI text eraser (auto, photos) |
 | `watermark-erase` | 95 | photo | AI watermark eraser (auto, photos) |
 | `face-hd` | 137 | photo | face HD (JPEG) |
@@ -123,11 +124,11 @@ await render('clip.mp4', { feature: 'cutout' });
 | `product-repair-video` | 154 | video | product video repair |
 | `text-chart-repair` | 73 | photo | chart/text repair (Scenario - Text) |
 | `old-photo-restore` | 174 | photo | old photo repair (Scenario - Old Photo) |
-| `night-enhance-video` | 13 | video | night boost for clips |
-| `super-res-video` | 4 | video | gear `1080p` |
-| `frame-interpolation` | 3 | video | frame interpolation |
-| `color-enhance-video` | 9 | video | color boost for clips |
-| `watermark-erase-video` | 5 | video | legacy video one-click watermark erase |
+| `night-enhance-video` | 19 | video | night boost for clips |
+| `super-res-video` | 5 | video | gear `1080p` (480p -> 1080p tested) |
+| `frame-interpolation` | 4 | video | frame interpolation (30 -> 60 fps tested) |
+| `color-enhance-video` | 14 | video | color boost for clips |
+| `watermark-erase-video` | 94 | video | AI watermark eraser for clips |
 | `expand-video` | 36 | video | outpainting for clips |
 | `cutout` | 44 | video | human cut out |
 

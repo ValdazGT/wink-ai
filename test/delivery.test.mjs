@@ -8,7 +8,7 @@ import {
 test('feature registry resolves keys, aliases and gears', () => {
   assert.ok(featureList().length >= 20);
   assert.equal(resolveFeature('sr', { gear: '4k' }).type, '6');
-  assert.equal(resolveFeature('color-unify').type, '12');
+  assert.equal(resolveFeature('color-unify').type, '211');
   assert.equal(resolveFeature('cutout').media, 'video');
   assert.equal(resolveFeature('old-photo').type, '174');
   assert.equal(resolveFeature('blur-photo').type, '125');
@@ -29,9 +29,19 @@ test('feature registry resolves keys, aliases and gears', () => {
   assert.equal(resolveFeature('erase-text').type, '99');
   assert.equal(resolveFeature('remove-watermark').type, '95');
   assert.equal(resolveFeature('watermark-eraser').type, '95');
-  assert.equal(resolveFeature('remove-watermark-video').type, '5');
+  assert.equal(resolveFeature('remove-watermark-video').type, '94');
   assert.equal(resolveFeature('face-super-res').type, '137');
-  assert.equal(resolveFeature('watermark-eraser-video').type, '5');
+  assert.equal(resolveFeature('color-boost').type, '15');
+  assert.equal(resolveFeature('vivid').type, '15');
+  assert.equal(resolveFeature('night').type, '20');
+  assert.equal(resolveFeature('noise').type, '10');
+  assert.equal(resolveFeature('portrait').type, '24');
+  assert.equal(resolveFeature('super-video').type, '5');
+  assert.equal(resolveFeature('frames').type, '4');
+  assert.equal(resolveFeature('color-boost-video').type, '14');
+  assert.equal(resolveFeature('night-video').type, '19');
+  assert.equal(resolveFeature('noise-video').type, '9');
+  assert.equal(resolveFeature('watermark-eraser-video').type, '94');
   assert.throws(() => resolveFeature('nope'), /unknown feature/);
   assert.throws(() => resolveFeature('super-res', { gear: '9k' }), /unknown gear/);
   assert.equal(FEATURES['super-res'].type, '6');

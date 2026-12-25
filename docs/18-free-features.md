@@ -57,16 +57,17 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 分辨率修复 / AI 超清 | `super-res` | **6** | photo | `sr_mode` 1-4 | JPEG 1080×1620 / 1440×2160 / 2160×3240 / **4320×6480** |
 | AI UHD / AI超清 (photo) | `ai-uhd` | **55** | photo | `classical=1` | JPEG ~2x (1024×1536 → 2090×3135) |
 | AI UHD / AI超清 (video) | `ai-uhd-video` | **54** | video | `classical=1`, video fields | MP4 480×480 → 1440×1440 (~3x); guest clips capped at 2 s |
-| 分辨率修复 1080P | `super-res-video` | **4** | video | `sr_mode`, video media fields | MP4 |
-| 人像增强 | `portrait-enhance` | **10** | photo | - | JPEG 1024×1536 |
-| 色彩增强 | `color-enhance` | **11** | photo | - | one-frame MP4 (H.264, 25 fps) |
-| 色调统一 | `color-unify` | **12** | photo | - | JPEG ~3.3× upscale (3412×5120) |
-| 夜景提升 中档 | `night-enhance` | **14** | photo | - | JPEG |
-| 夜景提升 高档 | `night-enhance-video` | **13** | video | video media fields | MP4 |
-| 噪点消除 低档 | `denoise` | **8** | photo | - | JPEG |
+| 分辨率修复 1080P | `super-res-video` | **5** | video | `sr_mode`, video media fields | MP4 480×480 → 1080×1080 |
+| 人像增强 | `portrait-enhance` | **24** | photo | - | JPEG 720×720 → 2880×2880 |
+| 色彩增强 (photo) | `color-enhance` | **15** | photo | - | JPEG (mtimageenhancev2_async); type 11 was wrong |
+
+| 夜景提升 中档 | `night-enhance` | **20** | photo | - | JPEG (mtlowlightimage_async) |
+| 夜景提升 高档 (video) | `night-enhance-video` | **19** | video | video media fields | MP4 (videodenoise_async low-light) |
+| 噪点消除 低档 (photo) | `denoise` | **10** | photo | - | JPEG (mtimagedenoise_async) |
+| 噪点消除 (video) | `denoise-video` | **9** | video | video media fields | MP4 (videodenoise_async) |
 | AI消除 文字 (auto) | `text-erase` | **99** | photo | - | JPEG; removes text overlay (CC test removed) |
 | AI消除 水印 (auto) | `watermark-erase` | **95** | photo | - | PNG; removes watermark overlay (CC test removed) |
-| 去水印 / 一键去印 (legacy) | `watermark-erase-video` | **5** | video | video media fields | MP4 1080×1080; photo input parks |
+| AI消除 水印 (video) | `watermark-erase-video` | **94** | video | video media fields | MP4; type 5 is super-res video |
 | 演唱会修复 / Concert | `concert-restore` | **128** | photo | - | JPEG 720×720 → 2048×2048 |
 | 游戏修复 / Game | `game-repair` | **91** | photo | - | JPEG 720×720 → 2160×2160 |
 | 动漫修复(图片) / Animation | `anime-repair` | **111** | photo | - | PNG 720×720 → 2880×2880 (~24 MB) |
@@ -81,8 +82,8 @@ what came back. Result sizes are for a 1024×1536 photo or a 720×720, 5 s clip.
 | 调色 / 去灰 | `de-gray` | **124** | photo | - | JPEG 2090×3135 |
 | 高糊修复(图片) / foto blur | `high-blur-restore` | **125** | photo | - | JPEG 720×720 → 2048×2048 (~2.8x) |
 | 老照片修复 | `old-photo-restore` | **174** | photo | - | JPEG (same size as source) |
-| 视频补帧 | `frame-interpolation` | **3** | video | video media fields | MP4 |
-| 色彩增强 (video) | `color-enhance-video` | **9** | video | video media fields | MP4 |
+| 视频补帧 | `frame-interpolation` | **4** | video | video media fields | MP4 30fps 45f → 60fps 89f |
+| 色彩增强 (video) | `color-enhance-video` | **14** | video | video media fields | MP4 |
 | AI扩视频 | `expand-video` | **36** | video | video media fields | MP4 |
 | 视频抠像 | `cutout` | **44** | video | video media fields | MP4 |
 
@@ -166,6 +167,7 @@ same call.
 | 色调统一 (second gear) | 153 | `23205 UNSUPORT_FORMAT` | the first gear (12) is the one that works |
 | 文字消除（自动） | 30 | `mask数据解析失败` | mask fields required (`mask_type` / `mask_info`) |
 | AI消除 / 水印 | 56 | completes with an **identical** 1200×1600 JPEG for photo and video | no mask sent, so this is not a real edit; treat as needing mask input |
+| 色调统一 (photo) | 211 | `请上传基准图` | needs a reference/base image; old type 12 was not color unify |
 | 视频除雾 | 58 | `传参异常style: 不存在` | expects a `style` value that is not in the client |
 | 去频闪 | 23 | `invalid quality_ai_params` (queue busy) | accepted type, but the queue reply carried an unrelated check |
 | 运动模糊修复 | 122 | `当前使用人数较多` (repeatedly) | type looks valid; could not get past the busy queue |

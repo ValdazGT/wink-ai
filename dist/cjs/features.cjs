@@ -44,41 +44,52 @@ const FEATURES = {
     aliases: ["super", "sr", "upscale-sr"]
   },
   "portrait-enhance": {
-    type: "10",
+    type: "24",
     media: "photo",
     title: "Portrait enhance",
     module: "\u753B\u8D28\u4FEE\u590D / \u4EBA\u50CF\u589E\u5F3A",
+    note: "photo route; 720x720 -> 2880x2880 JPEG in test",
     aliases: ["portrait"]
   },
   "color-enhance": {
-    type: "11",
+    type: "15",
     media: "photo",
     title: "Color boost",
     module: "\u8272\u5F69\u589E\u5F3A",
-    note: "returns a one-frame MP4 (H.264, 25 fps)",
+    note: "returns JPEG (mtimageenhancev2_async); type 11 is a video route",
     aliases: ["color-boost", "vivid"]
   },
   "color-unify": {
-    type: "12",
+    type: "211",
     media: "photo",
     title: "Color unify",
     module: "\u8272\u8C03\u7EDF\u4E00",
-    note: "upscales to about 3.3x while matching tone",
+    note: "needs a reference/base image (type 211 answers \u8BF7\u4E0A\u4F20\u57FA\u51C6\u56FE without one)",
     aliases: ["white-balance", "tone-unify"]
   },
   "night-enhance": {
-    type: "14",
+    type: "20",
     media: "photo",
     title: "Night enhance (medium)",
     module: "\u591C\u666F\u63D0\u5347 / \u4E2D\u6863",
+    note: "returns JPEG (mtlowlightimage_async); type 14 is video color enhance",
     aliases: ["night"]
   },
   denoise: {
-    type: "8",
+    type: "10",
     media: "photo",
     title: "Denoise (low)",
     module: "\u566A\u70B9\u6D88\u9664 / \u4F4E\u6863",
+    note: "returns JPEG (mtimagedenoise_async); type 8 is a video route",
     aliases: ["noise"]
+  },
+  "denoise-video": {
+    type: "9",
+    media: "video",
+    title: "Denoise (video)",
+    module: "\u566A\u70B9\u6D88\u9664 / \u4F4E\u6863",
+    note: "returns MP4 (videodenoise_async)",
+    aliases: ["noise-video", "video-denoise"]
   },
   "text-erase": {
     type: "99",
@@ -97,11 +108,11 @@ const FEATURES = {
     aliases: ["remove-watermark", "watermark-eraser"]
   },
   "watermark-erase-video": {
-    type: "5",
+    type: "94",
     media: "video",
-    title: "Watermark erase (video, legacy)",
-    module: "\u53BB\u6C34\u5370 / \u4E00\u952E\u53BB\u5370",
-    note: "legacy video one-click route; type 5 parks on photos",
+    title: "AI watermark eraser (video)",
+    module: "AI\u6D88\u9664 / \u6C34\u5370",
+    note: "AI_ELIMINATE watermark video route; type 5 is super-res video",
     aliases: ["remove-watermark-video", "watermark-eraser-video", "watermark-video"]
   },
   "concert-restore": {
@@ -229,33 +240,37 @@ const FEATURES = {
     aliases: ["old-photo", "restore-old", "old-photo-repair", "de-scratch"]
   },
   "night-enhance-video": {
-    type: "13",
+    type: "19",
     media: "video",
     title: "Night enhance (high)",
     module: "\u591C\u666F\u63D0\u5347 / \u9AD8\u6863",
+    note: "returns MP4 (videodenoise_async low-light route)",
     aliases: ["night-video"]
   },
   "super-res-video": {
-    type: "4",
+    type: "5",
     media: "video",
     title: "Super resolution 1080P (video)",
     module: "\u5206\u8FA8\u7387\u4FEE\u590D / 1080P",
     params: { sr_mode: "1" },
     gears: { "1080p": "1" },
+    note: "returns MP4 (mtvsrv2_async); 480x480 -> 1080x1080 in test",
     aliases: ["super-video"]
   },
   "frame-interpolation": {
-    type: "3",
+    type: "4",
     media: "video",
     title: "Frame interpolation",
     module: "\u89C6\u9891\u8865\u5E27",
+    note: "returns MP4 (slomo_async); 30 fps 45 frames -> 60 fps 89 frames",
     aliases: ["frames", "interpolate"]
   },
   "color-enhance-video": {
-    type: "9",
+    type: "14",
     media: "video",
     title: "Color boost (video)",
     module: "\u8272\u5F69\u589E\u5F3A",
+    note: "returns MP4; type 9 is video denoise",
     aliases: ["color-boost-video"]
   },
   "expand-video": {
